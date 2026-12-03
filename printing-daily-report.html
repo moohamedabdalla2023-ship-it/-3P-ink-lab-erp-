@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Printing Daily Report — INK LAB ERP</title>
+    <link rel="stylesheet" href="./style.css">
+    <link rel="manifest" href="./manifest.json">
+    <meta name="theme-color" content="#6393ff">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+/* ── DASHBOARD ── */
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
+.kpi { background: var(--bg2); border: 1.5px solid var(--border); border-radius: var(--r-sm); padding: 12px 14px; border-top-width: 4px; }
+.kpi.k-ok { border-top-color: var(--green); } .kpi.k-warn { border-top-color: var(--warn); } .kpi.k-bad { border-top-color: var(--danger); }
+.kpi-l { font-size: 0.68rem; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; color: var(--text-3); }
+.kpi-v { font-size: 1.7rem; font-weight: 800; line-height: 1.25; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.kpi-d { font-size: 0.78rem; font-weight: 800; padding: 1px 7px; border-radius: 99px; background: var(--bg); color: var(--text-2); }
+.kpi-d.good { color: var(--green); } .kpi-d.bad { color: var(--danger); }
+.kpi-s { font-size: 0.76rem; color: var(--text-2); }
+.dsec { font-weight: 800; font-size: 0.86rem; margin: 18px 0 8px; }
+.dcard .dsec { margin-top: 0; }
+.ins-wrap { display: grid; gap: 8px; }
+.ins { display: flex; gap: 10px; padding: 10px 12px; border-radius: var(--r-sm); border: 1.5px solid var(--border); border-inline-start-width: 5px; background: var(--bg2); }
+.ins-ok { border-inline-start-color: var(--green); } .ins-warn { border-inline-start-color: var(--warn); } .ins-bad { border-inline-start-color: var(--danger); } .ins-info { border-inline-start-color: var(--text-3); }
+.ins-t { font-weight: 800; font-size: 0.92rem; }
+.ins-b { font-size: 0.84rem; color: var(--text-2); margin-top: 2px; line-height: 1.5; }
+.ins-a { font-size: 0.82rem; margin-top: 4px; font-weight: 600; }
+.dgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 14px; margin-top: 18px; }
+.dcard { background: var(--bg2); border: 1.5px solid var(--border); border-radius: var(--r-sm); padding: 12px 14px; min-width: 0; }
+.dsvg { width: 100%; height: auto; display: block; }
+.dsvg .gl { stroke: var(--border); stroke-width: 1; }
+.dsvg .ax { fill: var(--text-3); font-size: 10px; }
+.dleg { font-size: 0.72rem; color: var(--text-2); margin-top: 6px; }
+.dleg i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin: 0 4px 0 10px; } .dleg i:first-child { margin-inline-start: 0; }
+.rk { display: grid; grid-template-columns: 110px 1fr auto; gap: 8px; align-items: center; margin: 7px 0; font-size: 0.82rem; }
+.rk-n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
+.rk-b { height: 10px; background: var(--bg); border-radius: 99px; overflow: hidden; border: 1px solid var(--border); }
+.rk-b i { display: block; height: 100%; background: var(--text-3); border-radius: 99px; } .rk-b i.hot { background: var(--danger); }
+.rk-v { font-weight: 800; text-align: end; } .rk-v small { font-weight: 500; color: var(--text-3); }
+@media (max-width: 480px) { .dgrid { grid-template-columns: 1fr; } .rk { grid-template-columns: 80px 1fr auto; } }
+
+.roll-total { margin-top: 10px; padding: 10px 12px; border-radius: var(--r-sm); background: var(--bg2); border: 1.5px solid var(--border); font-size: 0.95rem; }
+.foc-wrap { overflow-x: auto; margin-top: 8px; }
+.foc { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+.foc th, .foc td { border: 1px solid var(--border); padding: 6px 10px; text-align: center; }
+.foc thead th { background: var(--bg); text-transform: uppercase; font-size: 0.72rem; }
+.foc tbody th { text-align: start; white-space: nowrap; }
+.foc td:last-child, .foc thead th:last-child { font-weight: 800; background: var(--bg); }
+.foc i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-inline-end: 6px; }
+.frm-total td { background: #eee; }
+
+.focus-title { text-align: center; font-weight: 800; letter-spacing: .03em; margin-bottom: 8px; }
+.foc-day th, .foc-day td { padding: 5px 6px; font-size: 0.74rem; white-space: nowrap; }
+.foc-day tbody th { position: sticky; inset-inline-start: 0; background: var(--bg2); z-index: 1; }
+
+.hint { font-size: 0.8rem; color: var(--text-3); }
+.sec-title { margin: 14px 0 8px; font-weight: 800; }
+@media print { header, nav, .no-print { display: none !important; } }
+    </style>
+</head>
+
+<body>
+    <div class="bg-grid"></div>
+
+    <header>
+        <a class="logo-wrap" href="./index.html" style="text-decoration:none">
+            <div class="logo-icon">⬡</div>
+            <div>
+                <h1>INK LAB</h1>
+                <span class="subtitle">ERP SYSTEM V2</span>
+            </div>
+        </a>
+        <nav>
+            <a href="./index.html">Dashboard</a>
+            <a href="./formulas.html">Formulas</a>
+            <a href="./batches.html">Batches</a>
+            <a href="./stock.html">Stock</a>
+            <a href="sample-inspection.html">Sample Inspection</a>
+            <a href="printing-daily-report.html" class="active">Printing Daily Report</a>
+        </nav>
+        <div class="header-right">
+            <div class="status-bar">
+                <span class="dot"></span>
+                <span id="clock">--:--:--</span>
+            </div>
+        </div>
+    </header>
+
+    <main>
+        <div class="page-title"><span>Printing Daily Report</span></div>
+
+        <!-- DAILY FOCUS REPORT -->
+        <div class="panel">
+            <div class="panel-header">
+                <span class="panel-title">📅 Daily Quality Focus Report</span>
+                <div style="display:flex;gap:8px;flex-wrap:wrap">
+                    <input id="dy-month" type="month" onchange="renderDaily()" style="width:auto">
+                    <select id="dy-machine" onchange="renderDaily()" style="width:auto;min-width:150px"><option value="">All machines</option></select>
+                </div>
+            </div>
+            <div class="panel-body" id="dy-out"></div>
+        </div>
+
+        <!-- QUALITY DASHBOARD -->
+        <div class="panel dash-panel">
+            <div class="panel-header">
+                <span class="panel-title">📊 Quality Dashboard</span>
+                <select id="dash-period" onchange="renderDashboard()" style="width:auto;min-width:170px">
+                    <option value="30">Last 30 days</option>
+                    <option value="90" selected>Last 90 days</option>
+                    <option value="365">Last 12 months</option>
+                    <option value="0">All time</option>
+                </select>
+            </div>
+            <div class="panel-body" id="dash"><div class="hint">Loading…</div></div>
+        </div>
+    </main>
+
+    <script src="./config.js"></script>
+    <script>
+startClock();
+let allInspections = [];
+function esc(v) {
+    return String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+const val = id => document.getElementById(id).value;
+const ROLL_QUAL = [["color", "Color Matching"], ["text", "Text Matching"], ["pq", "Print Quality"], ["reg", "Registration"], ["bar", "Barcode"], ["tape", "Tape Test"], ["photo", "Photo Cell"]];
+const QIR_DISP = [["scrap", "Scrap"], ["rework", "Rework"], ["sort", "Sort / Re-inspect"], ["uai", "Use as is (concession)"], ["return", "Return / Hold"]];
+function tolState(v, std, tol) {
+    const n = parseFloat(v);
+    if (!Number.isFinite(n) || std === null) return "na";
+    return Math.abs(n - std) <= (Math.abs(tol ?? 0)) + 1e-9 ? "pass" : "fail";
+}
+function deltaE76(v) {
+    const n = ["tL", "ta", "tb", "mL", "ma", "mb"].map(k => parseFloat(v[k]));
+    if (n.some(isNaN)) return null;
+    return Math.sqrt((n[3] - n[0]) ** 2 + (n[4] - n[1]) ** 2 + (n[5] - n[2]) ** 2);
+}
+const qtyStr = o => Object.entries(o).map(([u, n]) => `${+n.toFixed(2)} ${u}`).join(" + ") || "—";
+
+async function loadData() {
+    const data = await dbGet("sample_inspections", "?order=inspected_at.desc");
+    if (!Array.isArray(data)) {
+        document.getElementById("dash").innerHTML = `<div class="hint">Could not load inspections.</div>`;
+        return;
+    }
+    allInspections = data;
+    renderDaily();
+    renderDashboard();
+}
+
+// ── QUALITY DASHBOARD ────────────────────────────────────────
+const FAIL_LABELS = { color: "Color Matching", text: "Text Matching", pq: "Print Quality", reg: "Registration", bar: "Barcode", tape: "Tape Test", photo: "Photo Cell", rep: "Repeat Length", wid: "Width", de: "Color ΔE out of tolerance", img: "Image comparison (critical)", pre: "Pre-operational check failed" };
+// first things to check for each failure mode (suggestions to verify, not conclusions)
+const FAIL_HINTS = {
+    color: "Check ink batch/viscosity, anilox volume and wear, and reference vs. sample lighting.",
+    text: "Check plate/artwork revision and proofing before the run.",
+    pq: "Check doctor blade, anilox cleanliness, plate wear and ink viscosity.",
+    reg: "Check web tension, plate mounting accuracy and the register control setup.",
+    bar: "Check plate distortion, bar width reduction and print contrast; verify with a barcode grader.",
+    tape: "Check corona/dyne level, ink-substrate adhesion and dryer temperature.",
+    photo: "Check eye-mark contrast, mark position and sensor setting.",
+    rep: "Check sleeve/cylinder size, plate thickness and web tension (stretch).",
+    wid: "Check slitting knives, web guide and edge position.",
+    de: "Check ink strength and viscosity; re-measure target and sample under the same illuminant.",
+    img: "Compare the sample against the approved reference and the latest artwork version.",
+    pre: "Do not start the run before the pre-operational checklist is complete."
+};
+
+function dashRows(days) {
+    const now = Date.now(), ms = days * 86400000;
+    const all = (allInspections || []).map(x => ({ x, t: new Date(x.inspected_at).getTime() })).filter(r => Number.isFinite(r.t));
+    if (!days) return { cur: all.map(r => r.x), prev: [], days: 0 };
+    return {
+        cur: all.filter(r => r.t > now - ms).map(r => r.x),
+        prev: all.filter(r => r.t <= now - ms && r.t > now - 2 * ms).map(r => r.x), days
+    };
+}
+
+// every failure event in one inspection: [{mode, roll}]
+function inspFailures(x) {
+    const out = [], c = x.checks || {}, f = c._form || {};
+    (c._rolls || []).forEach((r, i) => {
+        ROLL_QUAL.forEach(([k]) => { if (r[k] === "nok") out.push({ mode: k, roll: i + 1 }); });
+        if (tolState(r.rep, f.rep_std ?? null, f.rep_tol) === "fail") out.push({ mode: "rep", roll: i + 1 });
+        if (tolState(r.wid, f.wid_std ?? null, f.wid_tol) === "fail") out.push({ mode: "wid", roll: i + 1 });
+    });
+    const tol = x.de_tolerance || 3;
+    (x.stations || []).forEach(s => { const d = deltaE76(s); if (d !== null && d > tol) out.push({ mode: "de", color: s.color }); });
+    const fi = x.image_findings && x.image_findings.findings;
+    if (fi && fi.some(q => q.sev === "crit")) out.push({ mode: "img" });
+    if (f.pre1 === "no" || f.pre2 === "no") out.push({ mode: "pre" });
+    return out;
+}
+
+function dashStats(rows) {
+    const s = { _rows: rows, n: rows.length, ok: 0, hold: 0, rej: 0, rolls: 0, badRolls: 0, qirs: [], fails: {}, byM: {}, byC: {}, byShift: {} };
+    const grp = (m, k) => (m[k] || (m[k] = { n: 0, bad: 0, rolls: 0, badRolls: 0, qir: 0, qty: {} }));
+    rows.forEach(x => {
+        if (x.result === "approved") s.ok++; else if (x.result === "hold") s.hold++; else if (x.result === "rejected") s.rej++;
+        const c = x.checks || {}, rolls = c._rolls || [], f = c._form || {};
+        const bad = new Set();
+        inspFailures(x).forEach(q => { s.fails[q.mode] = (s.fails[q.mode] || 0) + 1; if (q.roll) bad.add(q.roll); });
+        s.rolls += rolls.length; s.badRolls += bad.size;
+        const qs = c._qirs || [];
+        qs.forEach(q => s.qirs.push({ ...q, insp: x }));
+        [[s.byM, x.machine], [s.byC, x.customer], [s.byShift, x.shift]].forEach(([m, k]) => {
+            const g = grp(m, (k || "").toString().trim() || "—");
+            g.n++; if (x.result !== "approved") g.bad++; g.rolls += rolls.length; g.badRolls += bad.size; g.qir += qs.length;
+            qs.forEach(q => { const n = parseFloat(q.qty); if (Number.isFinite(n)) g.qty[q.unit] = (g.qty[q.unit] || 0) + n; });
+        });
+    });
+    s.appr = s.n ? s.ok / s.n * 100 : null;
+    s.rollFail = s.rolls ? s.badRolls / s.rolls * 100 : null;
+    s.qty = {}; s.qirs.forEach(q => { const n = parseFloat(q.qty); if (Number.isFinite(n)) s.qty[q.unit] = (s.qty[q.unit] || 0) + n; });
+    s.open = s.qirs.filter(q => q.status !== "closed");
+    return s;
+}
+
+const pct = (v, d = 1) => v === null || v === undefined ? "—" : `${+v.toFixed(d)}%`;
+
+function dashKpi(label, value, sub, delta, goodWhenUp, cls = "") {
+    let d = "";
+    if (delta !== null && delta !== undefined && Number.isFinite(delta) && Math.abs(delta) >= 0.05) {
+        const up = delta > 0, good = goodWhenUp === null ? null : (up === goodWhenUp);
+        d = `<span class="kpi-d ${good === null ? "" : good ? "good" : "bad"}">${up ? "▲" : "▼"} ${+Math.abs(delta).toFixed(1)}</span>`;
+    }
+    return `<div class="kpi ${cls}"><div class="kpi-l">${label}</div><div class="kpi-v">${value}${d}</div><div class="kpi-s">${sub}</div></div>`;
+}
+
+// stacked bars: approved / hold / rejected per bucket
+function dashTrend(rows, days) {
+    const weekly = days && days <= 90, buckets = {};
+    const key = d => {
+        if (!weekly) return d.toISOString().slice(0, 7);
+        const t = new Date(d); t.setUTCHours(0, 0, 0, 0); t.setUTCDate(t.getUTCDate() - ((t.getUTCDay() + 6) % 7));
+        return t.toISOString().slice(0, 10);
+    };
+    rows.forEach(x => {
+        const k = key(new Date(x.inspected_at)), b = buckets[k] || (buckets[k] = { approved: 0, hold: 0, rejected: 0 });
+        b[x.result] = (b[x.result] || 0) + 1;
+    });
+    const ks = Object.keys(buckets).sort();
+    if (!ks.length) return `<div class="hint">No data in this period.</div>`;
+    const W = 560, H = 190, pl = 26, pb = 24, pt = 8, bw = Math.min(46, (W - pl) / ks.length * 0.66);
+    const mx = Math.ceil(Math.max(...ks.map(k => buckets[k].approved + buckets[k].hold + buckets[k].rejected), 1) / 4) * 4;
+    const sy = v => (H - pb - pt) * v / mx, step = (W - pl) / ks.length;
+    let g = "";
+    for (let i = 0; i <= 4; i++) { const v = mx * i / 4, y = H - pb - sy(mx * i / 4); g += `<line x1="${pl}" x2="${W}" y1="${y}" y2="${y}" class="gl"/><text x="${pl - 4}" y="${y + 3}" class="ax" text-anchor="end">${v}</text>`; }
+    ks.forEach((k, i) => {
+        const b = buckets[k], x = pl + step * i + (step - bw) / 2; let y = H - pb;
+        [["approved", "var(--green)"], ["hold", "var(--warn)"], ["rejected", "var(--danger)"]].forEach(([n, c]) => {
+            const h = sy(b[n]); if (!h) return; y -= h;
+            g += `<rect x="${x}" y="${y}" width="${bw}" height="${h}" fill="${c}" rx="2"><title>${k}: ${n} ${b[n]}</title></rect>`;
+        });
+        if (ks.length <= 14 || i % Math.ceil(ks.length / 12) === 0) g += `<text x="${x + bw / 2}" y="${H - 8}" class="ax" text-anchor="middle">${weekly ? k.slice(5) : k.slice(2)}</text>`;
+    });
+    return `<svg viewBox="0 0 ${W} ${H}" class="dsvg">${g}</svg>
+        <div class="dleg"><i style="background:var(--green)"></i>Approved <i style="background:var(--warn)"></i>On hold <i style="background:var(--danger)"></i>Rejected <span>· ${weekly ? "per week (week start)" : "per month"}</span></div>`;
+}
+
+// Pareto: bars (count) + cumulative % line
+function dashPareto(fails) {
+    const arr = Object.entries(fails).sort((a, b) => b[1] - a[1]).slice(0, 8), tot = Object.values(fails).reduce((a, b) => a + b, 0);
+    if (!arr.length) return `<div class="hint">No failures recorded in this period 🎉</div>`;
+    const W = 560, H = 210, pl = 26, pr = 30, pb = 54, pt = 10, step = (W - pl - pr) / arr.length, bw = step * 0.6, mx = arr[0][1];
+    let g = "", cum = 0, pts = [];
+    for (let i = 0; i <= 2; i++) { const y = H - pb - (H - pb - pt) * i / 2; g += `<line x1="${pl}" x2="${W - pr}" y1="${y}" y2="${y}" class="gl"/><text x="${pl - 4}" y="${y + 3}" class="ax" text-anchor="end">${Math.round(mx * i / 2)}</text><text x="${W - pr + 4}" y="${y + 3}" class="ax">${i * 50}%</text>`; }
+    arr.forEach(([k, n], i) => {
+        const x = pl + step * i + (step - bw) / 2, h = (H - pb - pt) * n / mx;
+        cum += n; const cy = H - pb - (H - pb - pt) * (cum / tot);
+        g += `<rect x="${x}" y="${H - pb - h}" width="${bw}" height="${h}" fill="${i < 2 ? "var(--danger)" : "var(--text-3)"}" rx="2"><title>${FAIL_LABELS[k] || k}: ${n}</title></rect>`;
+        g += `<text x="${x + bw / 2}" y="${H - pb - h - 3}" class="ax" text-anchor="middle" style="font-weight:700">${n}</text>`;
+        pts.push([x + bw / 2, cy]);
+        const lbl = (FAIL_LABELS[k] || k).replace(" out of tolerance", "").replace(" (critical)", "");
+        g += `<text transform="translate(${x + bw / 2},${H - pb + 10}) rotate(-28)" class="ax" text-anchor="end">${lbl.length > 20 ? lbl.slice(0, 19) + "…" : lbl}</text>`;
+    });
+    g += `<polyline points="${pts.map(p => p.join(",")).join(" ")}" fill="none" stroke="var(--accent, #3b82f6)" stroke-width="2"/>` + pts.map(p => `<circle cx="${p[0]}" cy="${p[1]}" r="3" fill="var(--accent, #3b82f6)"/>`).join("");
+    return `<svg viewBox="0 0 ${W} ${H}" class="dsvg">${g}</svg><div class="dleg"><i style="background:var(--danger)"></i>Vital few (top 2) <i style="background:var(--text-3)"></i>Others <i style="background:var(--accent,#3b82f6)"></i>Cumulative %</div>`;
+}
+
+// horizontal bars with a rate; highlights outliers
+function dashRank(map, valueFn, fmt, avg, minN) {
+    const arr = Object.entries(map).map(([k, g]) => ({ k, g, v: valueFn(g) })).filter(r => r.v !== null).sort((a, b) => b.v - a.v).slice(0, 7);
+    if (!arr.length) return `<div class="hint">Not enough data.</div>`;
+    const mx = Math.max(...arr.map(r => r.v), 1);
+    return arr.map(r => {
+        const hot = avg !== null && r.v >= avg * 1.5 && r.g.n >= minN;
+        return `<div class="rk"><div class="rk-n" title="${esc(r.k)}">${esc(r.k)}</div><div class="rk-b"><i style="width:${(r.v / mx * 100).toFixed(0)}%" class="${hot ? "hot" : ""}"></i></div><div class="rk-v">${fmt(r)}</div></div>`;
+    }).join("");
+}
+
+function dashInsights(s, p, days) {
+    const I = [], add = (lvl, title, body, act) => I.push({ lvl, title, body, act });
+    const periodTxt = days ? `last ${days} days` : "all time";
+    if (!s.n) return [{ lvl: "info", title: "No inspections in this period", body: "Save inspections to see analysis here." }];
+    if (s.n < 10) add("info", "Small sample", `Only ${s.n} inspection(s) in the ${periodTxt}. Percentages move a lot with so few records — treat the conclusions below as early signals, not proof.`);
+    // headline
+    const d = p.n >= 5 ? s.appr - p.appr : null;
+    const lvl = s.appr >= 95 ? "ok" : s.appr >= 85 ? "warn" : "bad";
+    add(lvl, `First-pass approval is ${pct(s.appr)}`,
+        `${s.ok} of ${s.n} inspections were approved at the first attempt in the ${periodTxt}${d === null ? "" : `, ${d >= 0 ? "up" : "down"} ${Math.abs(d).toFixed(1)} points versus the previous period (${pct(p.appr)})`}. ${s.appr >= 95 ? "This is a healthy level." : s.appr >= 85 ? "There is room to improve — see the main causes below." : "This is below a typical target of 95% and is costing re-work and material."}`);
+    // failure modes
+    const ft = Object.values(s.fails).reduce((a, b) => a + b, 0), top = Object.entries(s.fails).sort((a, b) => b[1] - a[1]);
+    if (ft >= 3 && top.length) {
+        const [m1, n1] = top[0], sh1 = n1 / ft * 100;
+        const two = top.length > 1 ? (n1 + top[1][1]) / ft * 100 : sh1;
+        add(sh1 >= 40 ? "bad" : "warn", `${FAIL_LABELS[m1] || m1} is the biggest problem (${pct(sh1, 0)} of ${ft} failures)`,
+            `${top.length > 1 ? `Together with ${FAIL_LABELS[top[1][0]] || top[1][0]}, the top two causes make up ${pct(two, 0)} of all failures — fixing these first gives the largest return (Pareto principle). ` : ""}`,
+            `Where to look: ${FAIL_HINTS[m1] || "review the process settings."}`);
+        if (top.length > 1 && top[1][1] / ft >= 0.2) add("warn", `Second focus: ${FAIL_LABELS[top[1][0]] || top[1][0]} (${pct(top[1][1] / ft * 100, 0)})`, "", `Where to look: ${FAIL_HINTS[top[0 + 1][0]] || "review the process settings."}`);
+    } else if (ft === 0) add("ok", "No check failures recorded", "No roll checks, tolerances or ΔE readings were out of limits in this period.");
+    // machines / shifts / customers
+    const rankOut = (map, label, minRolls) => {
+        const arr = Object.entries(map).filter(([k, g]) => g.rolls >= minRolls && k !== "—");
+        if (arr.length < 2 || s.rollFail === null) return;
+        const [k, g] = arr.sort((a, b) => b[1].badRolls / b[1].rolls - a[1].badRolls / a[1].rolls)[0], r = g.badRolls / g.rolls * 100;
+        if (r >= s.rollFail * 1.5 && r - s.rollFail >= 3) add("warn", `${label} “${k}” has ${(r / s.rollFail).toFixed(1)}× the average roll failure rate`, `${pct(r)} of its rolls had a problem versus ${pct(s.rollFail)} overall (${g.badRolls}/${g.rolls} rolls).`, `Check whether the cause is specific to this ${label.toLowerCase()} (setup, tooling, operator practice) rather than the product.`);
+    };
+    rankOut(s.byM, "Machine", 8); rankOut(s.byShift, "Shift", 8); rankOut(s.byC, "Customer", 8);
+    // production / reject / downtime
+    const pk = Object.values(s.byM), prodKg = (() => { let t = 0; (s._rows || []).forEach(x => ((x.checks || {})._rolls || []).forEach(r => { const w = parseFloat(r.wt); if (Number.isFinite(w)) t += w; })); return t; })();
+    const rejKg = s.qirs.reduce((t, q) => t + (q.unit === "kg" && Number.isFinite(parseFloat(q.qty)) ? parseFloat(q.qty) : 0), 0);
+    if (prodKg > 0 && rejKg > 0) { const rr = rejKg / prodKg * 100; add(rr >= 3 ? "bad" : rr >= 1.5 ? "warn" : "ok", `Reject is ${pct(rr, 2)} of inspected production (${+rejKg.toFixed(1)} of ${+prodKg.toFixed(0)} kg)`, rr >= 1.5 ? "Waste from rejected material is above a typical 1–1.5% level for flexo printing." : "Waste from rejected material is within a typical range.", rr >= 1.5 ? "Use the Pareto chart to find which cause removes the most kg." : ""); }
+    // QIR
+    if (s.qirs.length) {
+        const part = s.qirs.filter(q => q.extent === "part").length, pp = part / s.qirs.length * 100;
+        add(s.qirs.length >= 5 ? "warn" : "info", `${s.qirs.length} QIR(s) raised — ${qtyStr(s.qty)} rejected`,
+            `${part} of ${s.qirs.length} (${pct(pp, 0)}) were partial-roll rejections, ${pp >= 50 ? "which shows problems were caught and contained early instead of scrapping whole rolls." : "meaning most rejections were whole rolls; catching issues earlier in the roll would reduce waste."}`);
+        const aged = s.open.filter(q => (Date.now() - new Date(q.date).getTime()) / 86400000 > 7);
+        if (s.open.length) add(aged.length ? "bad" : "warn", `${s.open.length} QIR(s) still open${aged.length ? `, ${aged.length} older than 7 days` : ""}`, "Open QIRs mean the root cause may not be fixed yet and the same defect can return.", "Assign an owner and a target date, then close each QIR once the corrective action is verified.");
+        const rc = {}; s.qirs.forEach(q => { const k = (q.cause || "").trim().toLowerCase(); if (k) rc[k] = (rc[k] || 0) + 1; });
+        const rtop = Object.entries(rc).sort((a, b) => b[1] - a[1])[0];
+        if (rtop && rtop[1] >= 2) add("bad", `Repeated root cause: “${rtop[0]}” (${rtop[1]} QIRs)`, "The same cause appearing again means earlier corrective actions did not hold.", "Review the corrective/preventive action recorded for it and verify it was implemented and effective.");
+        const noCause = s.qirs.filter(q => !(q.cause || "").trim()).length;
+        if (noCause) add("info", `${noCause} QIR(s) have no root cause`, "Without a root cause the monthly analysis cannot show what to fix.", "Fill in the root cause on each QIR.");
+        const cu = Object.entries(s.byC).filter(([k, g]) => g.qir).sort((a, b) => b[1].qir - a[1].qir)[0];
+        if (cu && s.qirs.length >= 4 && cu[1].qir / s.qirs.length >= 0.5) add("warn", `Customer “${cu[0]}” accounts for ${pct(cu[1].qir / s.qirs.length * 100, 0)} of QIRs`, "Rejections are concentrated on one customer's products.", "Check whether the artwork, substrate or spec for this customer needs a dedicated control plan.");
+    }
+    return I;
+}
+
+
+// ── FOCUS REPORT — printing machines: Reject / Production / Downtime ──
+function dashFocus(rows, label) {
+    const M = {};
+    rows.forEach(x => {
+        const k = (x.machine || "").toString().trim() || "—", g = M[k] || (M[k] = { prod: 0, rej: 0, down: 0, n: 0 });
+        const c = x.checks || {}, f = c._form || {};
+        (c._rolls || []).forEach(r => { const w = parseFloat(r.wt); if (Number.isFinite(w)) g.prod += w; });
+        (c._qirs || []).forEach(q => { const w = parseFloat(q.qty); if (q.unit === "kg" && Number.isFinite(w)) g.rej += w; });
+        const d = parseFloat(f.downtime); if (Number.isFinite(d)) g.down += d;
+        g.n++;
+    });
+    const names = Object.keys(M).sort((a, b) => M[b].prod - M[a].prod);
+    if (!names.length) return `<div class="hint">No data in this period.</div>`;
+    const T = names.reduce((t, k) => ({ prod: t.prod + M[k].prod, rej: t.rej + M[k].rej, down: t.down + M[k].down }), { prod: 0, rej: 0, down: 0 });
+    const cols = [...names.map(k => [k, M[k]]), ["TOTAL", T]];
+    const mx = Math.max(...cols.flatMap(([, g]) => [g.prod, g.rej, g.down]), 1);
+    const W = Math.max(640, cols.length * 130), H = 300, pl = 56, pb = 28, pt = 26, gw = (W - pl - 10) / cols.length, bw = Math.min(30, gw / 4);
+    const nice = (() => { const p = Math.pow(10, Math.floor(Math.log10(mx))), f = mx / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p; })();
+    const sy = v => (H - pb - pt) * v / nice, fmt = v => (+v.toFixed(1)).toLocaleString("en-US");
+    let g = "";
+    for (let i = 0; i <= 5; i++) { const v = nice * i / 5, y = H - pb - sy(v); g += `<line x1="${pl}" x2="${W - 8}" y1="${y}" y2="${y}" class="gl"/><text x="${pl - 6}" y="${y + 3}" class="ax" text-anchor="end">${fmt(v)}</text>`; }
+    const S = [["rej", "var(--warn)"], ["prod", "var(--green)"], ["down", "var(--danger)"]];
+    cols.forEach(([k, d], i) => {
+        const x0 = pl + gw * i + gw / 2 - bw * 1.6;
+        S.forEach(([key, col], j) => {
+            const h = sy(d[key]), x = x0 + j * (bw + 3);
+            g += `<rect x="${x}" y="${H - pb - h}" width="${bw}" height="${Math.max(h, 1)}" fill="${col}" fill-opacity=".85" rx="2"><title>${k} — ${key}: ${fmt(d[key])}</title></rect><text x="${x + bw / 2}" y="${H - pb - h - 4}" class="ax" text-anchor="middle" style="font-weight:700">${fmt(d[key])}</text>`;
+        });
+        g += `<text x="${pl + gw * i + gw / 2}" y="${H - 8}" class="ax" text-anchor="middle" style="font-weight:800;font-size:11px">${esc(k)}</text>`;
+    });
+    const row = (lbl, col, fn) => `<tr><th><i style="background:${col}"></i>${lbl}</th>${cols.map(([, d]) => `<td>${fn(d)}</td>`).join("")}</tr>`;
+    return `<svg viewBox="0 0 ${W} ${H}" class="dsvg">${g}</svg>
+        <div class="dleg"><i style="background:var(--warn)"></i>REJECT (kg) <i style="background:var(--green)"></i>PRODUCTION (kg) <i style="background:var(--danger)"></i>DOWNTIME (hrs)</div>
+        <div class="foc-wrap"><table class="foc"><thead><tr><th>${esc(label)}</th>${cols.map(([k]) => `<th>${esc(k)}</th>`).join("")}</tr></thead><tbody>
+            ${row("REJECT (kg)", "var(--warn)", d => fmt(d.rej))}
+            ${row("PRODUCTION (kg)", "var(--green)", d => fmt(d.prod))}
+            ${row("DOWNTIME (hrs)", "var(--danger)", d => fmt(d.down))}
+            ${row("Reject % of production", "var(--text-3)", d => d.prod ? pct(d.rej / d.prod * 100, 2) : "—")}
+        </tbody></table></div>
+        <div class="hint" style="margin-top:6px">Production = total of the roll weights entered in the inspections (rolls that were checked). Reject = QIR quantities in kg. Downtime = hours entered in each inspection.</div>`;
+}
+
+
+// ── DAILY QUALITY FOCUS REPORT ───────────────────────────────
+function renderDaily() {
+    const out = document.getElementById("dy-out"); if (!out) return;
+    const mEl = document.getElementById("dy-month"), sel = document.getElementById("dy-machine");
+    if (!mEl.value) mEl.value = new Date().toISOString().slice(0, 7);
+    // machine list (keep the current choice)
+    const machines = [...new Set((allInspections || []).map(x => (x.machine || "").toString().trim()).filter(Boolean))].sort();
+    if (sel.options.length - 1 !== machines.length) {
+        const cur = sel.value;
+        sel.innerHTML = `<option value="">All machines</option>` + machines.map(m => `<option>${esc(m)}</option>`).join("");
+        sel.value = machines.includes(cur) ? cur : "";
+    }
+    const [Y, M] = mEl.value.split("-").map(Number), nd = new Date(Y, M, 0).getDate();
+    const D = Array.from({ length: nd }, () => ({ rej: 0, down: 0, prod: 0 }));
+    (allInspections || []).forEach(x => {
+        if (sel.value && (x.machine || "").toString().trim() !== sel.value) return;
+        const d = new Date(x.inspected_at); if (isNaN(d) || d.getFullYear() !== Y || d.getMonth() + 1 !== M) return;
+        const g = D[d.getDate() - 1], c = x.checks || {}, f = c._form || {};
+        (c._rolls || []).forEach(r => { const w = parseFloat(r.wt); if (Number.isFinite(w)) g.prod += w; });
+        (c._qirs || []).forEach(q => { const w = parseFloat(q.qty); if (q.unit === "kg" && Number.isFinite(w)) g.rej += w; });
+        const dt = parseFloat(f.downtime); if (Number.isFinite(dt)) g.down += dt;
+    });
+    const T = D.reduce((t, g) => ({ rej: t.rej + g.rej, down: t.down + g.down, prod: t.prod + g.prod }), { rej: 0, down: 0, prod: 0 });
+    const mon = new Date(Y, M - 1, 1).toLocaleString("en-US", { month: "short" }), MON = mon.toUpperCase();
+    const fmt = v => (+v.toFixed(1)).toLocaleString("en-US");
+    const mx = Math.max(...D.flatMap(g => [g.rej, g.down, g.prod]), 1);
+    const nice = (() => { const p = Math.pow(10, Math.floor(Math.log10(mx))), f = mx / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p; })();
+    const gw = 44, W = 56 + nd * gw + 10, H = 300, pl = 56, pb = 30, pt = 22, bw = 11, sy = v => (H - pb - pt) * v / nice;
+    let g = "";
+    for (let i = 0; i <= 5; i++) { const v = nice * i / 5, y = H - pb - sy(v); g += `<line x1="${pl}" x2="${W - 8}" y1="${y}" y2="${y}" class="gl"/><text x="${pl - 6}" y="${y + 3}" class="ax" text-anchor="end">${fmt(v)}</text>`; }
+    const S = [["rej", "var(--warn)"], ["down", "#eab308"], ["prod", "var(--green)"]];
+    D.forEach((d, i) => {
+        const x0 = pl + gw * i + gw / 2 - bw * 1.5 - 2;
+        S.forEach(([key, col], k) => {
+            if (!d[key]) return;
+            const h = sy(d[key]), x = x0 + k * (bw + 1.5);
+            g += `<rect x="${x}" y="${H - pb - h}" width="${bw}" height="${Math.max(h, 1)}" fill="${col}" rx="1.5"><title>${i + 1}-${mon}: ${key} ${fmt(d[key])}</title></rect>`;
+            if (key === "prod") g += `<text x="${x + bw / 2}" y="${H - pb - h - 4}" class="ax" text-anchor="middle" style="font-weight:700;fill:var(--green)">${fmt(d[key])}</text>`;
+        });
+        g += `<text x="${pl + gw * i + gw / 2}" y="${H - 10}" class="ax" text-anchor="middle">${String(i + 1).padStart(2, "0")}</text>`;
+    });
+    const head = `<th></th>${D.map((_, i) => `<th>${String(i + 1).padStart(2, "0")}-${mon}</th>`).join("")}<th>TOTAL</th>`;
+    const row = (lbl, col, key) => `<tr><th><i style="background:${col}"></i>${lbl}</th>${D.map(d => `<td>${d[key] ? fmt(d[key]) : "0"}</td>`).join("")}<td><b>${fmt(T[key])}</b></td></tr>`;
+    out.innerHTML = `<div class="focus-title">PRINTING DAILY QUALITY FOCUS REPORT — ${MON} ${Y}${sel.value ? " · " + esc(sel.value) : ""}</div>
+        <div class="foc-wrap"><svg viewBox="0 0 ${W} ${H}" class="dsvg" style="min-width:${Math.min(W, 1100)}px">${g}</svg></div>
+        <div class="dleg"><i style="background:var(--warn)"></i>REJECT (kg) <i style="background:#eab308"></i>DOWNTIME (hrs) <i style="background:var(--green)"></i>PRODUCTION (kg)</div>
+        <div class="foc-wrap"><table class="foc foc-day"><thead><tr>${head}</tr></thead><tbody>
+            ${row("REJECT (kg)", "var(--warn)", "rej")}${row("DOWNTIME (hrs)", "#eab308", "down")}${row("PRODUCTION (kg)", "var(--green)", "prod")}
+        </tbody></table></div>
+        <div class="hint" style="margin-top:6px">Reject % of production for the month: <b>${T.prod ? pct(T.rej / T.prod * 100, 2) : "—"}</b>. Day = date of the inspection. Production = roll weights entered; Reject = QIR kg; Downtime = hours entered per inspection.</div>`;
+}
+
+function renderDashboard() {
+    const el = document.getElementById("dash"); if (!el) return;
+    const days = parseInt(val("dash-period")) || 0;
+    const { cur, prev } = dashRows(days), s = dashStats(cur), p = dashStats(prev), hasPrev = p.n >= 5;
+    const dl = (a, b) => hasPrev && a !== null && b !== null ? a - b : null;
+    const kpis = [
+        dashKpi("Inspections", s.n, `${s.rolls} rolls checked`, hasPrev ? s.n - p.n : null, null),
+        dashKpi("First-pass approval", pct(s.appr), `${s.ok} approved · ${s.hold} hold · ${s.rej} rejected`, dl(s.appr, p.appr), true, s.appr === null ? "" : s.appr >= 95 ? "k-ok" : s.appr >= 85 ? "k-warn" : "k-bad"),
+        dashKpi("Roll failure rate", pct(s.rollFail), `${s.badRolls} of ${s.rolls} rolls had a problem`, dl(s.rollFail, p.rollFail), false),
+        dashKpi("QIRs raised", s.qirs.length, `${s.open.length} open · ${s.qirs.length - s.open.length} closed`, hasPrev ? s.qirs.length - p.qirs.length : null, false),
+        dashKpi("Rejected quantity", Object.keys(s.qty).length ? qtyStr(s.qty) : "—", s.qirs.length ? `avg ${Object.keys(s.qty).length === 1 ? (Object.values(s.qty)[0] / s.qirs.length).toFixed(1) + " " + Object.keys(s.qty)[0] : "—"} per QIR` : "No QIR", null, null)
+    ].join("");
+    const ins = dashInsights(s, p, days);
+    const icon = { ok: "✅", warn: "⚠️", bad: "🔴", info: "ℹ️" };
+    const insHtml = ins.map(i => `<div class="ins ins-${i.lvl}"><div class="ins-i">${icon[i.lvl]}</div><div><div class="ins-t">${esc(i.title)}</div>${i.body ? `<div class="ins-b">${esc(i.body)}</div>` : ""}${i.act ? `<div class="ins-a">${esc(i.act)}</div>` : ""}</div></div>`).join("");
+    const tolc = k => { const g = s.fails[k]; return g || 0; };
+    const checkRate = {};
+    Object.keys(FAIL_LABELS).forEach(k => { if (s.fails[k]) checkRate[FAIL_LABELS[k]] = { n: s.rolls || s.n, bad: s.fails[k], c: s.fails[k] }; });
+    el.innerHTML = `
+        <div class="kpis">${kpis}</div>
+        <div class="dsec">🏭 Focus Report — Printing Machines · ${days ? `last ${days} days` : "all time"}</div>
+        <div class="dcard">${dashFocus(cur, "MACHINE")}</div>
+        <div class="dgrid">
+            <div class="dcard"><div class="dsec">Inspection results over time</div>${dashTrend(cur, days)}</div>
+            <div class="dcard"><div class="dsec">Why things fail — Pareto of failure causes</div>${dashPareto(s.fails)}</div>
+            <div class="dcard"><div class="dsec">Machines — roll failure rate</div>${dashRank(s.byM, g => g.rolls ? g.badRolls / g.rolls * 100 : null, r => `${pct(r.v)} <small>${r.g.badRolls}/${r.g.rolls}</small>`, s.rollFail, 8)}</div>
+            <div class="dcard"><div class="dsec">Customers — QIR count</div>${dashRank(s.byC, g => g.qir || null, r => `${r.g.qir} <small>${qtyStr(r.g.qty)}</small>`, null, 0)}</div>
+        </div>
+`;
+}
+
+
+loadData();
+    </script>
+</body>
+
+</html>
