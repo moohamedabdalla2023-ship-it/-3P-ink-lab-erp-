@@ -2,6 +2,8 @@
 
 let allBatches   = [];
 let editReturnId = null;
+let formulaNames = { byId: {}, byCode: {} };
+const fName = b => formulaNames.byId[b.formula_id] || formulaNames.byCode[String(b.formula_code || "").trim()] || "";
 
 startClock();
 
@@ -78,8 +80,14 @@ async function loadBatches() {
     const data = await dbGet("batches","?order=created_at.desc");
     if (!Array.isArray(data)) { showToast("Load failed","error"); return; }
     allBatches = data;
+    const fs = await dbGet("formulas", "?select=id,code,name");
+    if (Array.isArray(fs)) {
+        formulaNames = { byId: {}, byCode: {} };
+        fs.forEach(f => { formulaNames.byId[f.id] = f.name || ""; formulaNames.byCode[String(f.code || "").trim()] = f.name || ""; });
+    }
     renderBatches(data);
     updateStats(data);
+    renderReport();
 }
 
 function updateStats(data) {
@@ -94,7 +102,7 @@ function filterBatches() {
     const q  = document.getElementById("search-input").value.toLowerCase();
     const st = document.getElementById("filter-status").value;
     renderBatches(allBatches.filter(b => {
-        const matchQ  = b.batch_no.toLowerCase().includes(q) || (b.formula_code||"").toLowerCase().includes(q);
+        const matchQ  = b.batch_no.toLowerCase().includes(q) || (b.formula_code||"").toLowerCase().includes(q) || fName(b).toLowerCase().includes(q);
         const matchSt = !st || b.status === st;
         return matchQ && matchSt;
     }));
@@ -104,7 +112,7 @@ function filterBatches() {
 function renderBatches(data) {
     const tbody = document.getElementById("batches-tbody");
     if (!data.length) {
-        tbody.innerHTML = `<tr class="empty-row"><td colspan="8">No batches yet</td></tr>`;
+        tbody.innerHTML = `<tr class="empty-row"><td colspan="10">No batches yet</td></tr>`;
         return;
     }
     tbody.innerHTML = data.map(b => {
@@ -119,6 +127,7 @@ function renderBatches(data) {
                     text-underline-offset:3px">
                     ${b.formula_code || "—"}
                 </button>
+                <div style="font-size:.78rem;color:var(--text-2);margin-top:2px">${rpEsc(fName(b))}</div>
             </td>
             <td>${Number(b.target_kg).toFixed(1)} KG</td>
             <td style="color:var(--green)">${Number(b.returned_kg).toFixed(1)} KG</td>
@@ -211,10 +220,10 @@ async function showFormulaTracking(code) {
             <div style="background:var(--bg2);padding:14px;border-radius:10px;
                 border:1px solid var(--border);text-align:center">
                 <div style="font-size:0.7rem;font-weight:700;color:var(--text-3);
-                    text-transform:uppercase;margin-bottom:4px">Total Produced</div>
+                    text-transform:uppercase;margin-bottom:4px">Net Used</div>
                 <div style="font-size:1.8rem;font-weight:800;color:var(--accent)">
                     ${totalNet.toFixed(1)}</div>
-                <div style="font-size:0.75rem;color:var(--text-3);margin-top:2px">KG net used</div>
+                <div style="font-size:0.75rem;color:var(--text-3);margin-top:2px">KG consumed (Target − Returned)</div>
             </div>
             <div style="background:var(--bg2);padding:14px;border-radius:10px;
                 border:1px solid var(--border);text-align:center">
@@ -298,7 +307,7 @@ function viewBatch(id) {
     const b = allBatches.find(x => x.id === id);
     if (!b) return;
 
-    document.getElementById("modal-batch-title").textContent = `Batch — ${b.batch_no}`;
+    document.getElementById("modal-batch-title").textContent = `Batch — ${b.batch_no}` + (fName(b) ? ` · ${b.formula_code || ""} ${fName(b)}` : "");
 
     const net  = (Number(b.target_kg) - Number(b.returned_kg)).toFixed(1);
     const yld  = b.target_kg > 0
@@ -656,6 +665,12 @@ async function saveReturned() {
         return;
     }
 
+    const cur = allBatches.find(x => x.id === editReturnId);
+    if (cur && kg > Number(cur.target_kg) + 0.0001) {
+        showToast("Returned cannot exceed Target","warn");
+        return;
+    }
+
     const result = await dbPatch("batches", editReturnId, { returned_kg: kg });
 
     if (result.ok) {
@@ -676,6 +691,12 @@ async function saveReturned() {
 }
 
 // ── STATUS ────────────────────────────────────────────────────
+async function setStatus(id, status) {
+    const result = await dbPatch("batches", id, { status });
+    if (result.ok) { showToast("✓ Status updated","success"); loadBatches(); }
+    else { showToast("Update failed","error"); loadBatches(); }
+}
+
 async function updateStatus(id, current) {
     const list = ["pending","in_production","done","cancelled"];
     const next = list[(list.indexOf(current) + 1) % list.length];
@@ -694,6 +715,144 @@ async function deleteBatch(id, batch_no) {
 }
 
 // ── FILTER ────────────────────────────────────────────────────
+
+
+// ── NET USED REPORT ───────────────────────────────────────────
+// Returned = ink that came back from the machine after printing.
+// Net Used = Target − Returned = ink actually consumed.
+const rpNet = b => Math.max(0, Number(b.target_kg || 0) - Number(b.returned_kg || 0));
+const rpReused = b => Math.min(Number(b.reused_kg || 0), Number(b.target_kg || 0));
+const rpFresh = b => Math.max(0, Number(b.target_kg || 0) - rpReused(b));
+const rpEsc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[c]));
+const rpDay = b => (b.created_at ? String(b.created_at).slice(0, 10) : "");
+
+function rpFiltered() {
+    const q    = (document.getElementById("rp-search")?.value || "").trim().toLowerCase();
+    const st   = document.getElementById("rp-status")?.value ?? "active";
+    const from = document.getElementById("rp-from")?.value || "";
+    const to   = document.getElementById("rp-to")?.value || "";
+    return allBatches.filter(b => {
+        if (!(Number(b.target_kg) > 0)) return false;
+        if (st === "active") { if (b.status === "cancelled") return false; }
+        else if (st && b.status !== st) return false;
+        const d = rpDay(b);
+        if (from && (!d || d < from)) return false;
+        if (to   && (!d || d > to))   return false;
+        if (q && !((b.batch_no || "").toLowerCase().includes(q) || (b.formula_code || "").toLowerCase().includes(q))) return false;
+        return true;
+    });
+}
+
+// groups by formula; the formula with the newest batch comes first, and inside a group newest batch first
+function rpGroups(rows) {
+    const map = {};
+    rows.forEach(b => { (map[b.formula_code || "—"] ||= []).push(b); });
+    const t = b => new Date(b.created_at).getTime() || 0;
+    return Object.keys(map).map(code => {
+        const list = map[code].sort((x, y) => t(y) - t(x) || (y.id || 0) - (x.id || 0));
+        return { code, name: fName(list[0]), batches: list, newest: t(list[0]) };
+    }).sort((x, y) => y.newest - x.newest);
+}
+
+function renderReport() {
+    const body = document.getElementById("rp-body");
+    if (!body) return;
+    const rows   = rpFiltered();
+    const groups = rpGroups(rows);
+    const sum = (list, f) => list.reduce((s, b) => s + f(b), 0);
+    const kg  = v => Number(v).toFixed(1);
+    const pct = (r, t) => t > 0 ? Math.round(r / t * 100) : 0;
+
+    const tTarget = sum(rows, b => Number(b.target_kg || 0));
+    const tRet    = sum(rows, b => Number(b.returned_kg || 0));
+    const tNet    = sum(rows, rpNet);
+    const tReuse  = sum(rows, rpReused);
+    const tFresh  = sum(rows, rpFresh);
+    const open    = rows.filter(b => b.status !== "done").length;
+
+    document.getElementById("rp-cards").innerHTML = `
+        <div class="rp-card"><b>${rows.length}</b><span>Batches</span></div>
+        <div class="rp-card"><b>${groups.length}</b><span>Formulas</span></div>
+        <div class="rp-card"><b>${kg(tTarget)}</b><span>Target KG</span></div>
+        <div class="rp-card"><b style="color:var(--green)">${kg(tReuse)}</b><span>Reused KG</span></div>
+        <div class="rp-card"><b>${kg(tFresh)}</b><span>Fresh Ink KG</span></div>
+        <div class="rp-card"><b style="color:var(--green)">${kg(tRet)}</b><span>Returned KG</span></div>
+        <div class="rp-card"><b style="color:var(--accent)">${kg(tNet)}</b><span>Net Used KG</span></div>
+        <div class="rp-card"><b>${pct(tRet, tTarget)}%</b><span>Returned %</span></div>`;
+
+    const note = document.getElementById("rp-note");
+    if (note) note.textContent = open
+        ? `* ${open} batch${open > 1 ? "es are" : " is"} not Done yet — Returned may not be recorded, so Net Used can be overstated.`
+        : "";
+
+    const pd = document.getElementById("rp-print-date");
+    if (pd) pd.textContent = new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
+
+    if (!rows.length) {
+        body.innerHTML = `<tr class="empty-row"><td colspan="8">No batches match the filters</td></tr>`;
+        return;
+    }
+
+    body.innerHTML = groups.map(g => {
+        const gT = sum(g.batches, b => Number(b.target_kg || 0));
+        const gR = sum(g.batches, b => Number(b.returned_kg || 0));
+        const gN = sum(g.batches, rpNet);
+        const gU = sum(g.batches, rpReused), gF = sum(g.batches, rpFresh);
+        const head = `<tr class="rp-group">
+            <td colspan="3">${rpEsc(g.code)}${g.name ? ` — ${rpEsc(g.name)}` : ""} <span style="font-weight:500;color:var(--text-3);font-size:.8rem">· ${g.batches.length} batch${g.batches.length > 1 ? "es" : ""}</span></td>
+            <td class="num">${kg(gT)}</td><td class="num">${kg(gU)}</td><td class="num">${kg(gF)}</td><td class="num">${kg(gR)}</td>
+            <td class="num" style="color:var(--accent)">${kg(gN)}</td><td>${pct(gR, gT)}%</td><td class="rp-act"></td></tr>`;
+        const lines = g.batches.map(b => {
+            const t = Number(b.target_kg || 0), r = Number(b.returned_kg || 0), n = rpNet(b);
+            const p = pct(r, t), final = b.status === "done";
+            return `<tr>
+                <td class="td-code" style="padding-inline-start:28px">${rpEsc(b.batch_no)}${b.source_batch_id ? ` <span style="color:var(--text-3);font-size:.72rem">↳ ${rpEsc((allBatches.find(x => x.id === b.source_batch_id) || {}).batch_no || "leftover")}</span>` : ""}<div style="font-weight:500;font-size:.72rem;color:var(--text-3)">${rpEsc(b.formula_code || "")}${fName(b) ? " — " + rpEsc(fName(b)) : ""}</div></td>
+                <td><select class="rp-status-sel badge-${rpEsc(b.status)}" onchange="setStatus(${b.id}, this.value)" title="Change status"
+                    style="font-size:.72rem;font-weight:700;padding:3px 6px;border-radius:6px;border:1px solid var(--border);background:var(--bg2);color:var(--text);cursor:pointer">
+                    ${[["pending","PENDING"],["in_production","IN PRODUCTION"],["done","DONE"],["cancelled","CANCELLED"]].map(([v,l]) => `<option value="${v}"${b.status === v ? " selected" : ""}>${l}</option>`).join("")}
+                </select></td>
+                <td style="color:var(--text-3)">${new Date(b.created_at).toLocaleDateString()}</td>
+                <td class="num">${kg(t)}</td>
+                <td class="num" style="color:var(--green)">${rpReused(b) ? kg(rpReused(b)) : "–"}</td>
+                <td class="num">${kg(rpFresh(b))}</td>
+                <td class="num" style="color:var(--green)">${kg(r)}</td>
+                <td class="num" style="color:var(--accent);font-weight:800">${kg(n)}${final ? "" : "*"}</td>
+                <td><span class="rp-bar"><i style="width:${Math.min(100, p)}%"></i></span>${p}%</td>
+                <td class="td-actions rp-act">
+                    <button class="btn btn-ghost" style="font-size:.72rem;padding:4px 9px" onclick="viewBatch(${b.id})">👁</button>
+                    <button class="btn btn-ghost" style="font-size:.72rem;padding:4px 9px;color:var(--green);border-color:var(--green)" onclick="openReturnModal(${b.id})">↩ Return</button>
+                </td></tr>`;
+        }).join("");
+        return head + lines;
+    }).join("") + `<tr class="rp-total"><td colspan="3">TOTAL</td>
+        <td class="num">${kg(tTarget)}</td><td class="num">${kg(tReuse)}</td><td class="num">${kg(tFresh)}</td><td class="num">${kg(tRet)}</td>
+        <td class="num" style="color:var(--accent)">${kg(tNet)}</td><td>${pct(tRet, tTarget)}%</td><td class="rp-act"></td></tr>`;
+}
+
+function printReport() {
+    renderReport();
+    document.body.classList.add("print-report");
+    const done = () => { document.body.classList.remove("print-report"); window.removeEventListener("afterprint", done); };
+    window.addEventListener("afterprint", done);
+    setTimeout(() => window.print(), 50);
+}
+
+function exportReportCSV() {
+    const rows = rpFiltered();
+    if (!rows.length) { showToast("Nothing to export", "warn"); return; }
+    const q = v => `"${String(v == null ? "" : v).replace(/"/g, '""')}"`;
+    const lines = [["formula","formula_name","batch_no","status","date","target_kg","reused_kg","fresh_kg","returned_kg","net_used_kg","returned_pct","source_batch"].join(",")];
+    rpGroups(rows).forEach(g => g.batches.forEach(b => {
+        const t = Number(b.target_kg || 0), r = Number(b.returned_kg || 0);
+        lines.push([q(g.code), q(g.name), q(b.batch_no), q(b.status), q(rpDay(b)),
+            t.toFixed(3), rpReused(b).toFixed(3), rpFresh(b).toFixed(3), r.toFixed(3), rpNet(b).toFixed(3), (t > 0 ? r / t * 100 : 0).toFixed(1),
+            q((allBatches.find(x => x.id === b.source_batch_id) || {}).batch_no || "")].join(","));
+    }));
+    const url = URL.createObjectURL(new Blob(["\ufeff" + lines.join("\n")], { type: "text/csv;charset=utf-8" }));
+    const a = document.createElement("a");
+    a.href = url; a.download = `net-used-${new Date().toISOString().slice(0, 10)}.csv`; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
 
 // ── INIT ──────────────────────────────────────────────────────
 loadFormulasSelect();

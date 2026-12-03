@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>INK LAB ERP V2 — Pantone</title>
+    <link rel="stylesheet" href="style.css">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap"
+        rel="stylesheet">
+    <meta name="theme-color" content="#ffffff">
+    <style>
+        .pt-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; padding: 16px; }
+        .pt-card { border: 1px solid var(--border); border-radius: var(--r); overflow: hidden; background: var(--surface); cursor: pointer; transition: border-color .15s, transform .15s; text-align: left; font: inherit; color: inherit; padding: 0; }
+        .pt-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+        .pt-sw { height: 70px; border-bottom: 1px solid var(--border); }
+        .pt-info { padding: 8px 10px; }
+        .pt-name { font-weight: 700; font-size: .85rem; line-height: 1.25; }
+        .pt-meta { font-family: var(--mono); font-size: .72rem; color: var(--text-3); margin-top: 2px; }
+        .pt-match { display:block; padding:6px 10px; border-top:1px solid var(--border); font-size:.74rem; font-weight:700; color:var(--accent); text-decoration:none; background:var(--bg2); }
+        .pt-match:hover { background:var(--accent-glow); }
+        .pt-count { font-size: .85rem; color: var(--text-3); margin: 0 0 12px; }
+        .pt-note { font-size: .78rem; color: var(--text-3); margin-top: 14px; }
+        .pt-near-sw { display: inline-block; width: 14px; height: 14px; border-radius: 3px; border: 1px solid var(--border2); vertical-align: -2px; margin-inline-end: 6px; }
+        @media (max-width: 768px) {
+            .search-bar input, .search-bar select, .search-bar button { width: auto !important; }
+            .search-bar input { flex: 1 1 100%; }
+            .lab-row { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+            .lab-row input { min-width: 0 !important; flex: none !important; }
+            .lab-row .btn { grid-column: 1 / -1; width: 100% !important; justify-content: center; }
+            table { min-width: 0 !important; }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="bg-grid"></div>
+    <div class="scanline"></div>
+
+    <header>
+        <div class="logo-wrap">
+            <div class="logo-icon">⬡</div>
+            <div>
+                <h1 style="
+                font-size:1rem;
+                font-weight:300;
+                letter-spacing:2px;
+                margin:0;
+                line-height:1.1;
+            ">
+                    <span style="color:#dc2626;">3</span><span style="color:#16a34a;">P</span>
+                    <span style="color:#111827;"> INK LAB</span>
+                </h1>
+                Professional Flexographic Ink Management System
+                </p>
+                <span class="subtitle">ERP SYSTEM V2</span>
+            </div>
+        </div>
+        
+<nav>
+    <div class="bottom-nav">
+
+        <a href="index.html">
+            🏠
+            <span>Dashboard</span>
+        </a>
+
+        <a href="formulas.html">
+            🎨
+            <span>Formulas</span>
+        </a>
+
+        <a href="batches.html">
+            📊
+            <span>Batches</span>
+        </a>
+
+        <a href="stock.html">
+            📦
+            <span>Stock</span>
+        </a>
+
+        <a href="sample-inspection.html">
+            🔍
+            <span>Sample Inspection</span>
+        </a>
+
+        <a href="pantone.html" class="active">
+            🎯
+            <span>Pantone</span>
+        </a>
+
+    </div>
+</nav>
+</header>
+
+    <main>
+        <div class="page-title">▶ <span>PANTONE</span> — SOLID COATED</div>
+
+        <!-- NEAREST BY LAB -->
+        <div class="panel">
+            <div class="panel-header">
+                <span class="panel-title">▶ NEAREST PANTONE BY LAB</span>
+            </div>
+            <div class="panel-body">
+                <div class="search-bar lab-row" style="margin-bottom:12px;">
+                    <input id="in-L" type="number" step="0.1" placeholder="L*" style="min-width:90px;flex:0 1 120px;">
+                    <input id="in-a" type="number" step="0.1" placeholder="a*" style="min-width:90px;flex:0 1 120px;">
+                    <input id="in-b" type="number" step="0.1" placeholder="b*" style="min-width:90px;flex:0 1 120px;">
+                    <button class="btn btn-primary" id="btn-near">FIND CLOSEST</button>
+                </div>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr><th>PANTONE</th><th>L</th><th>a</th><th>b</th><th>ΔE (CIE76)</th><th></th></tr>
+                        </thead>
+                        <tbody id="near-tbody">
+                            <tr class="empty-row"><td colspan="6">ENTER L, a, b VALUES</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- LIBRARY -->
+        <div class="panel">
+            <div class="panel-header">
+                <span class="panel-title">▶ PANTONE LIBRARY</span>
+                <a href="#" id="btn-csv" class="btn btn-ghost" style="font-size:0.65rem;padding:6px 14px;">EXPORT CSV</a>
+            </div>
+            <div class="panel-body" style="padding-bottom:0;">
+                <div class="search-bar">
+                    <input id="q" type="search" placeholder="Type the Pantone number (185, 286 ...) then press Enter" autocomplete="off">
+                    <button class="btn btn-primary" id="btn-find" type="button">FIND FORMULA IN ARCHIVE ›</button>
+                </div>
+                <p class="pt-count" id="count"></p>
+            </div>
+            <div class="pt-grid" id="grid"></div>
+            <div style="text-align:center;padding:0 16px 20px;">
+                <button class="btn btn-ghost" id="more" style="display:none;">LOAD MORE</button>
+                <p class="pt-note">HEX values are on-screen approximations computed from Lab (D50). Not for press colour matching — use the physical Pantone guide or a spectrophotometer.</p>
+            </div>
+        </div>
+    </main>
+
+    <div id="toast" class="toast"></div>
+
+    <script src="pantone-data.js"></script>
+    <script>
+        // each row: [name, hex, L, a, b]
+        const PANTONE = window.PANTONE_LIB;
+        const PAGE = 120;
+        let shown = PAGE, list = PANTONE;
+        const $ = id => document.getElementById(id);
+        const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+        const norm = s => String(s).toLowerCase().replace(/pantone/g, '').replace(/\s+/g, '');
+
+        function toast(msg) {
+            const t = $('toast'); t.textContent = msg; t.className = 'toast show success';
+            clearTimeout(toast.t); toast.t = setTimeout(() => t.className = 'toast', 1600);
+        }
+        function copy(text) {
+            const done = () => toast('Copied: ' + text);
+            if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(done, done);
+            else { const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); } catch (e) { } ta.remove(); done(); }
+        }
+
+        function render() {
+            const slice = list.slice(0, shown);
+            $('grid').innerHTML = slice.map((c, i) => `
+                <div class="pt-card" data-i="${i}" title="Click to copy the Pantone number" tabindex="0" role="button">
+                    <div class="pt-sw" style="background:#${c[1]}"></div>
+                    <div class="pt-info">
+                        <div class="pt-name">${esc(c[0])}</div>
+                        <div class="pt-meta">#${c[1]}</div>
+                        <div class="pt-meta">L ${c[2]} · a ${c[3]} · b ${c[4]}</div>
+                    </div>
+                    <a class="pt-match" href="formulas.html?pantone=${encodeURIComponent(c[0])}">Find formula in archive ›</a>
+                </div>`).join('') || '<div class="pt-note" style="grid-column:1/-1;text-align:center;padding:40px 0;">NO MATCH</div>';
+            $('count').textContent = `${list.length} of ${PANTONE.length} colors`;
+            $('more').style.display = shown < list.length ? 'inline-flex' : 'none';
+        }
+
+        $('grid').addEventListener('click', e => {
+            if (e.target.closest('.pt-match')) return;
+            const card = e.target.closest('.pt-card'); if (!card) return;
+            const c = list[+card.dataset.i];
+            copy(c[0]);
+        });
+        $('q').addEventListener('input', e => {
+            const q = norm(e.target.value);
+            list = q ? [...PANTONE.filter(c => norm(c[0]).startsWith(q)), ...PANTONE.filter(c => !norm(c[0]).startsWith(q) && norm(c[0]).includes(q))] : PANTONE;
+            shown = PAGE; render();
+        });
+        function findInArchive() {
+            const q = norm($('q').value);
+            let c = PANTONE.find(x => norm(x[0]) === q) || PANTONE.find(x => norm(x[0]) === q + 'c') || (list.length === 1 ? list[0] : null);
+            if (!c) { toast('Type the full Pantone number first (e.g. 485)'); return; }
+            location.href = 'formulas.html?pantone=' + encodeURIComponent(c[0]);
+        }
+        $('btn-find').addEventListener('click', findInArchive);
+        $('q').addEventListener('keydown', e => { if (e.key === 'Enter') findInArchive(); });
+        $('more').addEventListener('click', () => { shown += PAGE; render(); });
+
+        $('btn-near').addEventListener('click', () => {
+            const L = parseFloat($('in-L').value), a = parseFloat($('in-a').value), b = parseFloat($('in-b').value);
+            const tb = $('near-tbody');
+            if ([L, a, b].some(isNaN)) { tb.innerHTML = '<tr class="empty-row"><td colspan="6">ENTER L, a, b VALUES</td></tr>'; return; }
+            const top = PANTONE.map(c => ({ c, d: Math.hypot(c[2] - L, c[3] - a, c[4] - b) }))
+                .sort((x, y) => x.d - y.d).slice(0, 8);
+            tb.innerHTML = top.map(({ c, d }) => `<tr>
+                <td class="td-code"><span class="pt-near-sw" style="background:#${c[1]}"></span>${esc(c[0])}</td>
+                <td>${c[2]}</td><td>${c[3]}</td><td>${c[4]}</td>
+                <td style="font-weight:700;color:var(--${d <= 2 ? 'green' : d <= 5 ? 'warn' : 'danger'})">${d.toFixed(1)}</td>
+                <td><a class="td-code" style="font-family:var(--font);font-size:.78rem;text-decoration:none" href="formulas.html?pantone=${encodeURIComponent(c[0])}">Find formula ›</a></td></tr>`).join('');
+        });
+        ['in-L', 'in-a', 'in-b'].forEach(id => $(id).addEventListener('keydown', e => { if (e.key === 'Enter') $('btn-near').click(); }));
+
+        $('btn-csv').addEventListener('click', e => {
+            e.preventDefault();
+            const csv = 'name,hex,L,a,b\n' + list.map(c => `"PANTONE ${c[0]}",#${c[1]},${c[2]},${c[3]},${c[4]}`).join('\n');
+            const url = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv' }));
+            const a = document.createElement('a'); a.href = url; a.download = 'pantone-solid-coated.csv'; a.click();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+        });
+
+        render();
+    </script>
+</body>
+
+</html>

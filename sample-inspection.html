@@ -440,6 +440,141 @@
     .tab-n { width: 26px; height: 26px; font-size: 0.9rem; }
 }
 
+/* ══════════ FORM FQMP 3-3 : pre-op, roll table, printed report ══════════ */
+.pre-box { border: 1.5px solid var(--border); border-radius: var(--r-sm); background: var(--bg2); padding: 12px 14px; margin-top: 16px; }
+.pre-h { font-weight: 800; font-size: 0.85rem; margin-bottom: 8px; color: var(--text-2); letter-spacing: .4px; }
+.pre-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid var(--border); flex-wrap: wrap; }
+.pre-row:first-of-type { border-top: 0; }
+.pre-q { font-size: 0.95rem; font-weight: 600; flex: 1 1 260px; }
+.pre-seg { display: flex; gap: 8px; }
+.pre-seg button { min-width: 84px; min-height: 42px; border: 2px solid var(--border); background: var(--bg); color: var(--text-3); border-radius: 10px; font-weight: 800; font-size: 0.95rem; cursor: pointer; font-family: var(--font); width: auto !important; }
+.pre-seg button.on[data-v="yes"] { background: var(--green); border-color: var(--green); color: #04130b; }
+.pre-seg button.on[data-v="no"] { background: var(--danger); border-color: var(--danger); color: #fff; }
+
+.spec-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
+.roll-wrap { overflow-x: auto; border: 1.5px solid var(--border); border-radius: var(--r-sm); background: var(--bg2); }
+.roll-table { width: 100%; border-collapse: collapse; min-width: 1180px; }
+.roll-table th { font-size: 0.68rem; text-transform: uppercase; color: var(--text-3); text-align: center; padding: 8px 4px; border-bottom: 1.5px solid var(--border); white-space: normal; line-height: 1.2; }
+.roll-table td { padding: 5px 4px; border-bottom: 1px solid var(--border); text-align: center; }
+.roll-table input, .roll-table select { width: 100% !important; min-width: 0; padding: 7px 5px; border: 1.5px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--text); font-family: var(--font); font-size: 0.85rem; text-align: center; }
+.roll-table [data-st="pass"] { border-color: var(--green); color: var(--green); font-weight: 700; }
+.roll-table [data-st="fail"] { border-color: var(--danger); color: var(--danger); font-weight: 800; background: var(--danger-dim); }
+.roll-no { font-weight: 800; color: var(--text-2); width: 30px; }
+.roll-row.roll-bad td.roll-no { color: var(--danger); }
+.roll-del .btn { width: auto !important; padding: 4px 9px; min-height: 0; }
+
+@media (max-width: 768px) {
+    .spec-row { grid-template-columns: 1fr 1fr; }
+    .roll-wrap { overflow: visible; border: 0; background: transparent; }
+    .roll-table { min-width: 0 !important; }
+    .roll-table thead { display: none; }
+    .roll-table, .roll-table tbody { display: block; }
+    .roll-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 8px; padding: 10px; margin-bottom: 10px; border: 1.5px solid var(--border); border-radius: var(--r-sm); background: var(--bg2); }
+    .roll-row.roll-bad { border-color: var(--danger); }
+    .roll-table td { display: flex; flex-direction: column; align-items: stretch; gap: 3px; border: 0; padding: 0; text-align: start; }
+    .roll-table td::before { content: attr(data-label); font-size: 0.66rem; color: var(--text-3); font-weight: 700; text-transform: uppercase; }
+    .roll-table td.roll-no { grid-column: 1 / -1; width: auto; font-size: 1rem; }
+    .roll-table td.roll-no::before { content: "Roll "; display: inline; font-size: 1rem; color: var(--text-2); text-transform: none; }
+    .roll-table td.roll-del { grid-column: 1 / -1; align-items: flex-end; }
+    .roll-table td.roll-del::before { content: none; }
+    .pre-seg button { flex: 1; }
+    .pre-seg { width: 100%; }
+}
+.auto-warn { margin-top: 12px; font-size: 0.85rem; color: var(--warn); }
+
+/* printed / viewed report — same layout as the paper form */
+.frm { font-size: 0.85rem; }
+.frm table { border-collapse: collapse; width: 100%; }
+.frm th, .frm td { border: 1px solid var(--border); padding: 5px 8px; text-align: start; vertical-align: middle; }
+.frm-head td { text-align: center; }
+.frm-logo { width: 22%; line-height: 1.3; font-size: 0.7rem; font-weight: 700; }
+.frm-3p { font-size: 1.8rem; display: block; }
+.frm-title { font-size: 1.15rem; font-weight: 800; letter-spacing: .3px; }
+.frm-info { margin-top: 8px; }
+.frm-info th { width: 17%; font-weight: 700; white-space: nowrap; }
+.frm-info td { width: 33%; }
+.frm-sec { font-weight: 800; margin: 12px 0 4px; }
+.frm-pre { display: flex; gap: 28px; align-items: center; padding: 3px 0; flex-wrap: wrap; }
+.frm-pre > span:first-child { flex: 1 1 320px; }
+.frm-box { display: inline-block; width: 18px; height: 18px; border: 1.5px solid currentColor; text-align: center; line-height: 16px; vertical-align: middle; margin-inline-start: 6px; font-weight: 900; }
+.frm-spec { margin: 8px 0; font-size: 0.8rem; }
+.frm-scroll { overflow-x: auto; margin-top: 8px; }
+.frm-roll th { font-size: 0.7rem; text-align: center; padding: 6px 4px; background: var(--bg2); }
+.frm-roll td { text-align: center; height: 26px; }
+.q-ok { color: var(--green); }
+.q-nok { color: var(--danger); }
+.frm-remark { border: 1px solid var(--border); min-height: 60px; padding: 8px 10px; margin-top: 10px; }
+.frm-sign { margin-top: 10px; }
+.frm-sign td { height: 64px; vertical-align: top; width: 50%; }
+.frm-extra { margin-top: 16px; }
+@media print { .frm-extra { page-break-before: always; } .q-nok { text-decoration: underline; } }
+@media (max-width: 768px) { .frm-info th, .frm-info td { display: block; width: auto; } .frm-head td { font-size: .75rem; } }
+
+/* ── QIR ── */
+.qir-note { padding: 10px 12px; border-radius: var(--r-sm); background: var(--bg2); border: 1.5px solid var(--danger); font-size: 0.86rem; margin-bottom: 12px; line-height: 1.6; }
+.qir-card { border: 1.5px solid var(--danger); border-radius: var(--r-sm); background: var(--bg2); padding: 12px; margin-bottom: 12px; }
+.qir-head { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; font-size: 1rem; }
+.qir-rolltag { color: var(--text-2); font-size: 0.85rem; }
+.qir-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px 10px; }
+.qf { display: flex; flex-direction: column; gap: 3px; font-size: 0.68rem; color: var(--text-3); font-weight: 700; text-transform: uppercase; }
+.qf.wide { grid-column: span 2; }
+.qf input, .qf select { width: 100%; padding: 8px; border: 1.5px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--text); font-family: var(--font); font-size: 0.9rem; text-transform: none; }
+.qf input:disabled { opacity: .35; }
+.qir-total { margin-top: 10px; padding: 10px 12px; border-radius: var(--r-sm); background: var(--bg2); border: 1.5px solid var(--border); font-size: 0.9rem; }
+.qir-rep { margin-top: 18px; page-break-before: always; }
+.roll-row:not(.roll-bad) .roll-qir { display: none; }
+.roll-qir { width: auto !important; padding: 4px 9px; min-height: 0; margin-inline-end: 6px; border-color: var(--danger); color: var(--danger); font-weight: 700; }
+.roll-row.roll-qd { border-color: var(--green) !important; }
+.roll-row.roll-qd .roll-qir { color: var(--green); border-color: var(--green); }
+@media (max-width: 768px) { .qir-grid { grid-template-columns: 1fr 1fr; } }
+
+.qgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 0 14px; align-items: start; }
+
+/* ── DASHBOARD ── */
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
+.kpi { background: var(--bg2); border: 1.5px solid var(--border); border-radius: var(--r-sm); padding: 12px 14px; border-top-width: 4px; }
+.kpi.k-ok { border-top-color: var(--green); } .kpi.k-warn { border-top-color: var(--warn); } .kpi.k-bad { border-top-color: var(--danger); }
+.kpi-l { font-size: 0.68rem; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; color: var(--text-3); }
+.kpi-v { font-size: 1.7rem; font-weight: 800; line-height: 1.25; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.kpi-d { font-size: 0.78rem; font-weight: 800; padding: 1px 7px; border-radius: 99px; background: var(--bg); color: var(--text-2); }
+.kpi-d.good { color: var(--green); } .kpi-d.bad { color: var(--danger); }
+.kpi-s { font-size: 0.76rem; color: var(--text-2); }
+.dsec { font-weight: 800; font-size: 0.86rem; margin: 18px 0 8px; }
+.dcard .dsec { margin-top: 0; }
+.ins-wrap { display: grid; gap: 8px; }
+.ins { display: flex; gap: 10px; padding: 10px 12px; border-radius: var(--r-sm); border: 1.5px solid var(--border); border-inline-start-width: 5px; background: var(--bg2); }
+.ins-ok { border-inline-start-color: var(--green); } .ins-warn { border-inline-start-color: var(--warn); } .ins-bad { border-inline-start-color: var(--danger); } .ins-info { border-inline-start-color: var(--text-3); }
+.ins-t { font-weight: 800; font-size: 0.92rem; }
+.ins-b { font-size: 0.84rem; color: var(--text-2); margin-top: 2px; line-height: 1.5; }
+.ins-a { font-size: 0.82rem; margin-top: 4px; font-weight: 600; }
+.dgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 14px; margin-top: 18px; }
+.dcard { background: var(--bg2); border: 1.5px solid var(--border); border-radius: var(--r-sm); padding: 12px 14px; min-width: 0; }
+.dsvg { width: 100%; height: auto; display: block; }
+.dsvg .gl { stroke: var(--border); stroke-width: 1; }
+.dsvg .ax { fill: var(--text-3); font-size: 10px; }
+.dleg { font-size: 0.72rem; color: var(--text-2); margin-top: 6px; }
+.dleg i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin: 0 4px 0 10px; } .dleg i:first-child { margin-inline-start: 0; }
+.rk { display: grid; grid-template-columns: 110px 1fr auto; gap: 8px; align-items: center; margin: 7px 0; font-size: 0.82rem; }
+.rk-n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
+.rk-b { height: 10px; background: var(--bg); border-radius: 99px; overflow: hidden; border: 1px solid var(--border); }
+.rk-b i { display: block; height: 100%; background: var(--text-3); border-radius: 99px; } .rk-b i.hot { background: var(--danger); }
+.rk-v { font-weight: 800; text-align: end; } .rk-v small { font-weight: 500; color: var(--text-3); }
+@media (max-width: 480px) { .dgrid { grid-template-columns: 1fr; } .rk { grid-template-columns: 80px 1fr auto; } }
+
+.roll-total { margin-top: 10px; padding: 10px 12px; border-radius: var(--r-sm); background: var(--bg2); border: 1.5px solid var(--border); font-size: 0.95rem; }
+.foc-wrap { overflow-x: auto; margin-top: 8px; }
+.foc { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+.foc th, .foc td { border: 1px solid var(--border); padding: 6px 10px; text-align: center; }
+.foc thead th { background: var(--bg); text-transform: uppercase; font-size: 0.72rem; }
+.foc tbody th { text-align: start; white-space: nowrap; }
+.foc td:last-child, .foc thead th:last-child { font-weight: 800; background: var(--bg); }
+.foc i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-inline-end: 6px; }
+.frm-total td { background: #eee; }
+
+.focus-title { text-align: center; font-weight: 800; letter-spacing: .03em; margin-bottom: 8px; }
+.foc-day th, .foc-day td { padding: 5px 6px; font-size: 0.74rem; white-space: nowrap; }
+.foc-day tbody th { position: sticky; inset-inline-start: 0; background: var(--bg2); z-index: 1; }
+
     </style>
     <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
     <link rel="manifest" href="./manifest.json">
@@ -465,7 +600,8 @@
             <a href="./formulas.html">Formulas</a>
             <a href="./batches.html">Batches</a>
             <a href="./stock.html">Stock</a>
-            <a href="qc-inspection.html" class="active">Sample Inspection</a>
+            <a href="sample-inspection.html" class="active">Sample Inspection</a>
+            <a href="printing-daily-report.html">Printing Daily Report</a>
         </nav>
         <div class="header-right">
             <div class="status-bar">
@@ -479,29 +615,6 @@
 
         <div class="page-title"><span>Sample Inspection</span></div>
 
-        <div class="stats-grid">
-            <div class="stat-card">
-                <div class="stat-icon">🔍</div>
-                <div class="stat-label">Total Inspections</div>
-                <div class="stat-value" id="stat-total">—</div>
-            </div>
-            <div class="stat-card">
-                <div class="stat-icon">✅</div>
-                <div class="stat-label">Approved</div>
-                <div class="stat-value" id="stat-approved" style="color:var(--green)">—</div>
-            </div>
-            <div class="stat-card">
-                <div class="stat-icon">⏸</div>
-                <div class="stat-label">On Hold</div>
-                <div class="stat-value" id="stat-hold" style="color:var(--warn)">—</div>
-            </div>
-            <div class="stat-card">
-                <div class="stat-icon">⛔</div>
-                <div class="stat-label">Rejected</div>
-                <div class="stat-value" id="stat-rejected" style="color:var(--danger)">—</div>
-            </div>
-        </div>
-
         <!-- ADD INSPECTION -->
         <div class="panel">
             <div class="panel-header">
@@ -513,7 +626,7 @@
                 <div class="panel-body">
 
                     <!-- 1 JOB INFO -->
-                    <div class="sec-title" style="margin-top:0">1 · Job Information</div>
+                    <div class="sec-title" style="margin-top:0">1 · Job Information &amp; Pre-Operational Checklist</div>
                     <div class="form-grid">
                         <div class="form-group">
                             <label>Inspection No</label>
@@ -524,32 +637,40 @@
                             <input id="i-date" type="datetime-local">
                         </div>
                         <div class="form-group">
-                            <label>Job / Order No *</label>
-                            <input id="i-job" placeholder="e.g. JO-2026-0451" autocomplete="off">
-                        </div>
-                        <div class="form-group">
-                            <label>Roll No (رقم الرول)</label>
-                            <input id="i-roll" type="number" min="1" step="1" value="1">
-                        </div>
-                        <div class="form-group">
-                            <label>Customer</label>
+                            <label>Customer Name</label>
                             <input id="i-customer">
                         </div>
                         <div class="form-group">
-                            <label>Product / Artwork</label>
+                            <label>Job Order No *</label>
+                            <input id="i-job" placeholder="e.g. JO-2026-0451" autocomplete="off">
+                        </div>
+                        <div class="form-group">
+                            <label>Product Name</label>
                             <input id="i-product">
                         </div>
                         <div class="form-group">
-                            <label>Press / Machine</label>
+                            <label>Product Code</label>
+                            <input id="i-code">
+                        </div>
+                        <div class="form-group">
+                            <label>Quantity</label>
+                            <input id="i-qty">
+                        </div>
+                        <div class="form-group">
+                            <label>Artwork No</label>
+                            <input id="i-artwork">
+                        </div>
+                        <div class="form-group">
+                            <label>Machine Name</label>
                             <input id="i-machine" placeholder="e.g. Flexo 8C">
                         </div>
                         <div class="form-group">
-                            <label>Operator</label>
+                            <label>Operator Name</label>
                             <input id="i-operator">
                         </div>
                         <div class="form-group">
-                            <label>QC Inspector *</label>
-                            <input id="i-inspector">
+                            <label>Inkman</label>
+                            <input id="i-inkman">
                         </div>
                         <div class="form-group">
                             <label>Shift</label>
@@ -567,6 +688,30 @@
                                 <option>End of Run</option>
                                 <option>After Color Change</option>
                             </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Quality Control Inspector *</label>
+                            <input id="i-inspector">
+                        </div>
+                    </div>
+
+                    <div class="pre-box">
+                        <div class="pre-h">PRE-OPERATIONAL CHECKLIST</div>
+                        <div class="pre-row">
+                            <span class="pre-q">➤ Is the Reference Sample available?</span>
+                            <input type="hidden" id="pre1">
+                            <div class="pre-seg" id="pre1-seg">
+                                <button type="button" data-v="yes" onclick="setPre('pre1','yes')">YES</button>
+                                <button type="button" data-v="no" onclick="setPre('pre1','no')">NO</button>
+                            </div>
+                        </div>
+                        <div class="pre-row">
+                            <span class="pre-q">➤ Does the Reference Sample match the Approved Artwork?</span>
+                            <input type="hidden" id="pre2">
+                            <div class="pre-seg" id="pre2-seg">
+                                <button type="button" data-v="yes" onclick="setPre('pre2','yes')">YES</button>
+                                <button type="button" data-v="no" onclick="setPre('pre2','no')">NO</button>
+                            </div>
                         </div>
                     </div>
 
@@ -607,6 +752,10 @@
                             <input id="i-temp" type="number">
                         </div>
                         <div class="form-group">
+                            <label>Downtime (hrs)</label>
+                            <input id="i-downtime" type="number" step="0.1" min="0">
+                        </div>
+                        <div class="form-group">
                             <label>Plate Type / Thickness</label>
                             <input id="i-plate" placeholder="e.g. 1.14 mm">
                         </div>
@@ -630,72 +779,60 @@
                     <button class="btn btn-ghost" style="margin-top:10px" onclick="addStation()">+ Add Station</button>
                     <div class="hint">ΔE = CIE76 · Viscosity: Zahn #2 / DIN 4 cup</div>
 
-                    <!-- 4 CHECKS -->
-                    <div class="sec-title">4 · Print Quality Checks</div>
-                    <div class="chk-bar">
-                        <div class="chk-count" id="chk-count"></div>
-                        <div class="btn-row" style="margin:0">
-                            <button type="button" class="btn btn-ghost" onclick="setAllChk('pass')">✓ All Pass</button>
-                            <button type="button" class="btn btn-ghost" onclick="setAllChk('na')">Reset</button>
+                    <!-- 4 ROLLS -->
+                    <div class="sec-title">4 · Roll Inspection (Printing Process Monitoring)</div>
+                    <div class="spec-row">
+                        <div class="form-group">
+                            <label>Repeat Length — Standard (mm)</label>
+                            <input id="m-repeat-std" type="number" step="0.01" oninput="rollEval()">
+                        </div>
+                        <div class="form-group">
+                            <label>± Tolerance</label>
+                            <input id="m-repeat-tol" type="number" step="0.01" min="0" value="0.2" oninput="rollEval()">
+                        </div>
+                        <div class="form-group">
+                            <label>Width — Standard (mm)</label>
+                            <input id="w-std" type="number" step="0.1" oninput="rollEval()">
+                        </div>
+                        <div class="form-group">
+                            <label>± Tolerance</label>
+                            <input id="w-tol" type="number" step="0.1" min="0" value="1" oninput="rollEval()">
                         </div>
                     </div>
-                    <div class="chk-grid" id="chk-grid"></div>
-
-                    <!-- 5 MEASUREMENTS -->
-                    <div class="sec-title">5 · Measurements</div>
-                    <div class="form-grid">
-                        <div class="form-group">
-                            <label>Register Error (mm) — max 0.15</label>
-                            <input id="m-reg" type="number" step="0.01" oninput="evalAuto()">
-                        </div>
-                        <div class="form-group" style="grid-column:1/-1">
-                            <label>Repeat Length (mm) — Standard / ± Tolerance / Measured &nbsp; (الطول المعياري / السماح / المقاس)</label>
-                            <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;gap:8px;align-items:center">
-                                <input id="m-repeat-std" type="number" step="0.01" placeholder="Standard" oninput="repeatEval()">
-                                <input id="m-repeat-tol" type="number" step="0.01" min="0" placeholder="± Tol" value="0.2" oninput="repeatEval()">
-                                <input id="m-repeat" type="number" step="0.01" placeholder="Measured" oninput="repeatEval()">
-                                <span id="m-repeat-badge" class="chip-mini" style="min-width:92px;text-align:center;font-weight:800">—</span>
-                            </div>
-                        </div>
-                        <div class="form-group">
-                            <label>Residual Solvent (mg/m²) — max 10</label>
-                            <input id="m-solv" type="number" step="0.1" oninput="evalAuto()">
-                        </div>
-                        <div class="form-group">
-                            <label>Barcode Grade (ISO)</label>
-                            <select id="m-bar">
-                                <option value="">N/A</option>
-                                <option>A</option>
-                                <option>B</option>
-                                <option>C</option>
-                                <option>D</option>
-                                <option>F</option>
-                            </select>
-                        </div>
-                        <div class="form-group">
-                            <label>Adhesion Tape Test (%) — min 95</label>
-                            <input id="m-adh" type="number" min="0" max="100" oninput="evalAuto()">
-                        </div>
-                        <div class="form-group">
-                            <label>Rub Test (cycles)</label>
-                            <input id="m-rub" type="number">
-                        </div>
+                    <div class="roll-wrap">
+                        <table class="roll-table">
+                            <thead>
+                                <tr>
+                                    <th>#</th><th>TIME</th><th>Mother Roll Ref.</th><th>Repeat Length</th><th>Width</th>
+                                    <th>Color Matching</th><th>Text Matching</th><th>Print Quality</th><th>Registration</th>
+                                    <th>Barcode</th><th>Tape Test</th><th>Photo Cell</th><th>Static Value</th><th>Roll Wt.</th><th></th>
+                                </tr>
+                            </thead>
+                            <tbody id="roll-body"></tbody>
+                        </table>
                     </div>
+                    <div class="btn-row" style="margin-top:10px">
+                        <button type="button" class="btn btn-primary" onclick="addRoll()">+ Add Roll</button>
+                        <button type="button" class="btn btn-ghost" onclick="dupRoll()">⧉ Duplicate last roll</button>
+                        <button type="button" class="btn btn-ghost" onclick="setAllRoll('ok')">✓ All OK (last roll)</button>
+                    </div>
+                    <div class="roll-total" id="roll-total"></div>
+                    <div class="hint">OK / NOK per roll. Repeat length and width are checked automatically against Standard ± Tolerance. Add one row for every roll or sample you check, in time order.</div>
                     <div id="auto-warn"></div>
 
                     <!-- 6 IMAGE COMPARE -->
-                    <div class="sec-title">6 · Auto Image Comparison (Reference vs Production Sample)</div>
+                    <div class="sec-title">5 · Auto Image Comparison (Reference vs Production Sample)</div>
                     <div class="cmp-wrap">
                         <!-- LEFT: setup -->
                         <div class="cmp-side">
                             <div class="cmp-box">
                                 <div class="cmp-h">📷 Images</div>
                                 <div class="hint" style="background:var(--bg-2,#f3f6fa);border-radius:8px;padding:8px 10px;margin-bottom:8px;line-height:1.7">
-                                    📸 <b>للحصول على أدق نتيجة / For best accuracy:</b><br>
-                                    • الليبل مسطّح على ورقة بيضا · Lay the label flat on white paper<br>
-                                    • نور ثابت من شباك أو لمبة، بدون فلاش · Steady light, no flash<br>
-                                    • الموبايل من فوق بشكل مستقيم · Phone straight above<br>
-                                    • الصورتين بنفس الاتجاه والمسافة · Same direction and distance
+                                    📸 <b>For best accuracy:</b><br>
+                                    • Lay the label flat on white paper<br>
+                                    • Steady light, no flash<br>
+                                    • Phone straight above<br>
+                                    • Same direction and distance
                                 </div>
                                 <div class="form-group">
                                     <label>Reference Image (approved)</label>
@@ -738,11 +875,9 @@
                             <div class="cmp-box fold">
                                 <div class="cmp-h">⚙️ Options</div>
                                 <div class="cmp-grid">
-                                    <div class="form-group">
-                                        <label>Report Language</label>
+                                    <div class="form-group" style="display:none">
                                         <select id="img-rlang">
-                                            <option value="ar" selected>العربية</option>
-                                            <option value="en">English</option>
+                                            <option value="en" selected>English</option>
                                         </select>
                                     </div>
                                     <div class="form-group">
@@ -796,8 +931,8 @@
                         </div>
                     </div>
 
-                    <!-- 7 DECISION -->
-                    <div class="sec-title">7 · Final Decision</div>
+                    <!-- 6 DECISION -->
+                    <div class="sec-title">6 · Final Decision &amp; Remarks</div>
                     <div class="form-grid">
                         <div class="form-group">
                             <label>Decision</label>
@@ -807,17 +942,32 @@
                                 <option value="rejected">Rejected</option>
                             </select>
                         </div>
+                        <div class="form-group">
+                            <label>Reviewed by: Printing Supervisor (name)</label>
+                            <input id="i-supervisor">
+                        </div>
                         <div class="form-group" style="grid-column:1/-1">
-                            <label>Defects / Corrective Action / Notes</label>
-                            <input id="r-notes" placeholder="Optional notes">
+                            <label>Remark during inspection</label>
+                            <input id="r-notes" placeholder="Optional notes / corrective action">
                         </div>
                     </div>
+                    <div id="auto-warn-d" class="auto-warn"></div>
                     <div id="res-box" class="res-box ok">APPROVED</div>
 
                     <div class="btn-row" style="margin-top:20px">
                         <button class="btn btn-primary" onclick="saveInspection()">💾 Save Inspection</button>
                         <button class="btn btn-ghost" onclick="resetForm()">Clear</button>
                     </div>
+
+                    <!-- 7 QIR -->
+                    <div class="sec-title">7 · QIR — Quality Inspection Rejection</div>
+                    <div class="qir-note">If a problem appears on a roll during the run, raise a QIR for that quantity only (a full roll or part of it) — the inspection continues. You can raise several QIRs in one inspection.</div>
+                    <div id="qir-list"></div>
+                    <div class="btn-row" style="margin-top:10px">
+                        <button type="button" class="btn btn-primary" onclick="addQir()">+ New QIR</button>
+                    </div>
+                    <div class="qir-total" id="qir-total"></div>
+
 
                 </div>
             </div>
@@ -832,7 +982,7 @@
 
             <div style="padding:16px 20px 0;display:flex;gap:10px;flex-wrap:wrap">
                 <div class="search-bar" style="flex:1;min-width:200px">
-                    <input id="search-input" placeholder="Search by job, customer, inspector..."
+                    <input id="search-input" placeholder="Search by Job Order No / Customer Name…"
                         oninput="filterInspections()">
                 </div>
                 <select id="filter-result" onchange="filterInspections()" style="min-width:160px">
@@ -840,6 +990,7 @@
                     <option value="approved">Approved</option>
                     <option value="hold">On Hold</option>
                     <option value="rejected">Rejected</option>
+                    <option value="qir">Rejected with QIR</option>
                 </select>
             </div>
 
@@ -863,6 +1014,27 @@
                         </tr>
                     </tbody>
                 </table>
+            </div>
+        </div>
+
+        <!-- QIR REPORTS -->
+        <div class="panel" style="margin-top:20px">
+            <div class="panel-header">
+                <span class="panel-title">🚫 QIR Reports — Monthly / Yearly</span>
+            </div>
+            <div class="panel-body">
+                <div class="form-grid">
+                    <div class="form-group"><label>Report type</label>
+                        <select id="qr-type" onchange="qirRepType()"><option value="month">Monthly</option><option value="year">Yearly</option></select></div>
+                    <div class="form-group" id="qr-m-wrap"><label>Month</label><input id="qr-month" type="month"></div>
+                    <div class="form-group" id="qr-y-wrap" style="display:none"><label>Year</label><input id="qr-year" type="number" min="2020" max="2100"></div>
+                </div>
+                <div class="btn-row" style="margin-top:10px">
+                    <button class="btn btn-primary" onclick="qirReportShow()">Show report</button>
+                    <button class="btn btn-ghost" onclick="qirReportPrint()">🖨 Print</button>
+                    <button class="btn btn-ghost" onclick="qirReportCsv()">⬇ Excel (CSV)</button>
+                </div>
+                <div id="qr-out" style="margin-top:14px"></div>
             </div>
         </div>
     </main>
@@ -1021,6 +1193,112 @@ const CHECKS = [
     ["artwork",  "Artwork matches approved proof"]
 ];
 
+
+// ── QIR — Quality Inspection Rejection (one QIR per rejected quantity; the run continues) ──
+const QIR_DISP = [["scrap", "Scrap"], ["rework", "Rework"], ["sort", "Sort / Re-inspect"], ["uai", "Use as is (concession)"], ["return", "Return / Hold"]];
+const QIR_UNITS = ["kg", "m", "pcs", "rolls"];
+
+function rollProblems(r, s) {
+    const why = [];
+    ROLL_QUAL.forEach(([k, l]) => { if (r[k] === "nok") why.push(l); });
+    if (tolState(r.rep, s.sRep, s.tRep) === "fail") why.push(`Repeat ${r.rep} (std ${s.sRep}±${s.tRep})`);
+    if (tolState(r.wid, s.sW, s.tW) === "fail") why.push(`Width ${r.wid} (std ${s.sW}±${s.tW})`);
+    return why;
+}
+
+function addQir(d = {}) {
+    const opt = (arr, cur) => arr.map(([v, l]) => `<option value="${v}" ${cur === v ? "selected" : ""}>${l}</option>`).join("");
+    const fld = (label, inner, cls = "") => `<label class="qf ${cls}"><span>${label}</span>${inner}</label>`;
+    const inp = (k, type = "text", extra = "") => `<input data-q="${k}" type="${type}" ${extra} value="${esc(d[k] ?? "")}" oninput="qirRefresh()">`;
+    const card = document.createElement("div");
+    card.className = "qir-card";
+    card.innerHTML = `<div class="qir-head"><b class="qir-no">QIR</b><span class="qir-rolltag"></span>
+            <button type="button" class="btn btn-danger" style="margin-inline-start:auto;padding:3px 9px" onclick="this.closest('.qir-card').remove();qirRefresh()">✕</button></div>
+        <input type="hidden" data-q="no" value="${esc(d.no ?? "")}"><input type="hidden" data-q="rollno" value="${esc(d.rollno ?? "")}">
+        <div class="qir-grid">
+            ${fld("Date", inp("date", "date").replace('value=""', `value="${esc(d.date ?? new Date().toISOString().slice(0, 10))}"`))}
+            ${fld("Roll / Mother Roll Ref.", inp("roll"))}
+            ${fld("Defect", inp("defect"), "wide")}
+            ${fld("Extent", `<select data-q="extent" onchange="qirRefresh()"><option value="full" ${d.extent !== "part" ? "selected" : ""}>Full roll</option><option value="part" ${d.extent === "part" ? "selected" : ""}>Part of roll</option></select>`)}
+            ${fld("From (m)", inp("from", "number", 'step="0.1"'), "ft")}
+            ${fld("To (m)", inp("to", "number", 'step="0.1"'), "ft")}
+            ${fld("Rejected Qty", inp("qty", "number", 'step="0.01"'))}
+            ${fld("Unit", `<select data-q="unit" onchange="qirRefresh()">${QIR_UNITS.map(u => `<option ${((d.unit ?? "kg") === u) ? "selected" : ""}>${u}</option>`).join("")}</select>`)}
+            ${fld("Disposition", `<select data-q="disp">${opt(QIR_DISP, d.disp ?? "scrap")}</select>`)}
+            ${fld("Status", `<select data-q="status"><option value="open" ${d.status !== "closed" ? "selected" : ""}>Open</option><option value="closed" ${d.status === "closed" ? "selected" : ""}>Closed</option></select>`)}
+            ${fld("Root Cause", inp("cause"), "wide")}
+            ${fld("Immediate Action", inp("action"), "wide")}
+            ${fld("Corrective / Preventive Action", inp("capa"), "wide")}
+            ${fld("Responsible", inp("resp"))}
+            ${fld("Approved by", inp("appr"))}
+        </div>`;
+    document.getElementById("qir-list").appendChild(card);
+    qirRefresh();
+    return card;
+}
+
+// "🚫 QIR" button on a roll row: open the QIR already raised for that roll, or create one pre-filled from it
+function qirFromRoll(btn) {
+    const trs = [...document.querySelectorAll("#roll-body .roll-row")], tr = btn.closest("tr"), n = trs.indexOf(tr) + 1;
+    let card = [...document.querySelectorAll("#qir-list .qir-card")].find(c => c.querySelector('[data-q="rollno"]').value == n);
+    if (!card) {
+        const r = rollVals(tr), why = rollProblems(r, rollStats());
+        card = addQir({ rollno: String(n), roll: r.mother || ("Roll " + n), defect: why.join(", "), extent: "full", qty: r.wt || "", unit: "kg", disp: "scrap" });
+    }
+    showTab(6, true);
+    card.scrollIntoView({ block: "center", behavior: "smooth" });
+}
+
+function getQirs() {
+    return [...document.querySelectorAll("#qir-list .qir-card")].map(c => {
+        const o = {}; c.querySelectorAll("[data-q]").forEach(i => o[i.dataset.q] = i.value); return o;
+    });
+}
+
+function qirRefresh() {
+    const base = (document.getElementById("i-no") ? val("i-no") : "").replace(/^SI-/, "") || "NEW";
+    const cards = [...document.querySelectorAll("#qir-list .qir-card")];
+    const sum = {};
+    cards.forEach((c, i) => {
+        const no = `QIR-${base}-${i + 1}`;
+        c.querySelector('[data-q="no"]').value = no;
+        c.querySelector(".qir-no").textContent = no;
+        const rn = c.querySelector('[data-q="rollno"]').value;
+        c.querySelector(".qir-rolltag").textContent = rn ? "· Roll #" + rn : "";
+        const part = c.querySelector('[data-q="extent"]').value === "part";
+        c.querySelectorAll('[data-q="from"],[data-q="to"]').forEach(e => { e.disabled = !part; if (!part) e.value = ""; });
+        const n = parseFloat(c.querySelector('[data-q="qty"]').value), u = c.querySelector('[data-q="unit"]').value;
+        if (Number.isFinite(n)) sum[u] = (sum[u] || 0) + n;
+    });
+    const parts = Object.entries(sum).map(([u, n]) => `<b>${+n.toFixed(2)} ${u}</b>`);
+    const el = document.getElementById("qir-total");
+    if (el) el.innerHTML = cards.length ? `${cards.length} QIR(s) · Total rejected: ${parts.join(" + ") || "—"} &nbsp;·&nbsp; Order quantity: <b>${esc(val("i-qty")) || "—"}</b>` : "No QIR raised.";
+    if (typeof rollEval === "function" && document.getElementById("roll-body")) rollEval();
+}
+
+function qirReportHTML(x) {
+    const list = (x.checks && x.checks._qirs) || []; if (!list.length) return "";
+    const f = x.checks._form || {}, dn = Object.fromEntries(QIR_DISP);
+    const info = (a, b) => `<tr><th>${a}</th><td>${esc(b) || ""}</td></tr>`;
+    return list.map(q => `<div class="qir-rep">
+        <table class="frm-head"><tr><td class="frm-title" style="width:55%">QUALITY INSPECTION REJECTION (QIR)</td><td>QIR No<br><b>${esc(q.no)}</b></td><td>Date<br><b>${esc(q.date)}</b></td><td>Status<br><b>${q.status === "closed" ? "CLOSED" : "OPEN"}</b></td></tr></table>
+        <table class="frm-info"><tbody>
+            <tr><th>Customer</th><td>${esc(x.customer)}</td><th>Inspection No</th><td>${esc(x.inspection_no)}</td></tr>
+            <tr><th>Job order No</th><td>${esc(x.job_no)}</td><th>Machine</th><td>${esc(x.machine)}</td></tr>
+            <tr><th>Product</th><td>${esc(x.product)}</td><th>Operator / Shift</th><td>${esc(x.operator)} / ${esc(x.shift)}</td></tr>
+            <tr><th>Product Code</th><td>${esc(f.code)}</td><th>Inkman</th><td>${esc(f.inkman)}</td></tr>
+            <tr><th>Order Quantity</th><td>${esc(f.qty)}</td><th>Artwork No</th><td>${esc(f.artwork)}</td></tr>
+        </tbody></table>
+        <div class="frm-sec">REJECTED QUANTITY</div>
+        <table class="frm-roll"><thead><tr><th>Roll / Mother Roll</th><th>Defect</th><th>Extent</th><th>Rejected Qty</th><th>Disposition</th></tr></thead>
+        <tbody><tr><td>${esc(q.roll)}</td><td>${esc(q.defect)}</td><td>${q.extent === "part" ? "Part of roll" + ((q.from || q.to) ? ` (${esc(q.from)} – ${esc(q.to)} m)` : "") : "Full roll"}</td><td><b>${esc(q.qty)} ${esc(q.unit)}</b></td><td>${esc(dn[q.disp] || q.disp)}</td></tr></tbody></table>
+        <table class="frm-info" style="margin-top:10px"><tbody>
+            ${info("Root Cause", q.cause)}${info("Immediate Action", q.action)}${info("Corrective / Preventive Action", q.capa)}${info("Responsible", q.resp)}
+        </tbody></table>
+        <table class="frm-sign"><tr><td>QC Inspector:<br>Name &amp; Signature: <b>${esc(x.inspector)}</b></td><td>Production Supervisor:<br>Name &amp; Signature: <b>${esc(f.supervisor)}</b></td><td>Approved by:<br>Name &amp; Signature: <b>${esc(q.appr)}</b></td></tr></table>
+    </div>`).join("");
+}
+
 const RESULT_BADGE = { approved: "approved", hold: "hold", rejected: "rejected" };
 
 function esc(v) {
@@ -1053,57 +1331,122 @@ function toggleForm() {
     if (open && !val("i-no")) resetForm();
 }
 window.toggleForm = toggleForm;
-function buildChecks() {
-    document.getElementById("chk-grid").innerHTML = CHECKS.map(([k, label]) => `
-        <div class="chk" id="chk-${k}">
-            <span class="chk-label">${label}</span>
-            <select id="c-${k}" style="display:none"><option value="na">N/A</option><option value="pass">Pass</option><option value="fail">Fail</option></select>
-            <div class="chk-seg">
-                <button type="button" data-v="na"   onclick="setChk('${k}','na')">N/A</button>
-                <button type="button" data-v="pass" onclick="setChk('${k}','pass')">Pass</button>
-                <button type="button" data-v="fail" onclick="setChk('${k}','fail')">Fail</button>
-            </div>
-        </div>`).join("");
+
+// ── PRE-OPERATIONAL CHECKLIST (YES / NO) ─────────────────────
+function setPre(id, v) {
+    document.getElementById(id).value = v;
+    const seg = document.getElementById(id + "-seg");
+    if (seg) seg.querySelectorAll("button").forEach(b => { b.classList.toggle("on", b.dataset.v === v); });
+    evalAuto();
 }
 
-// paints one check card from its (hidden) select value
-function paintChk(k) {
-    const sel = document.getElementById("c-" + k), box = document.getElementById("chk-" + k);
-    if (!sel || !box) return;
-    sel.className = sel.value === "pass" ? "pass" : sel.value === "fail" ? "fail" : "";
-    box.dataset.state = sel.value;
-    box.querySelectorAll("button").forEach(btn => btn.classList.toggle("on", btn.dataset.v === sel.value));
+// ── ROLL TABLE (one row per roll, like the paper form) ───────
+const ROLL_QUAL = [["color", "Color Matching"], ["text", "Text Matching"], ["pq", "Print Quality"], ["reg", "Registration"],
+                   ["bar", "Barcode"], ["tape", "Tape Test"], ["photo", "Photo Cell"]];
+let rollCount = 0;
+
+function addRoll(d = {}) {
+    rollCount++;
+    const sel = (k, label) => `<td data-label="${label}"><select data-r="${k}" onchange="rollEval()">
+        <option value="">—</option><option value="ok" ${d[k] === "ok" ? "selected" : ""}>OK</option><option value="nok" ${d[k] === "nok" ? "selected" : ""}>NOK</option></select></td>`;
+    const inp = (k, label, type, step) => `<td data-label="${label}"><input data-r="${k}" type="${type}" ${step ? `step="${step}"` : ""} value="${esc(d[k] ?? "")}" oninput="rollEval()"></td>`;
+    const d0 = new Date(), hh = String(d0.getHours()).padStart(2, "0") + ":" + String(d0.getMinutes()).padStart(2, "0");
+    const tr = document.createElement("tr");
+    tr.className = "roll-row";
+    tr.innerHTML = `<td class="roll-no" data-label="#"></td>
+        ${inp("time", "TIME", "time").replace('value=""', `value="${esc(d.time ?? hh)}"`)}
+        ${inp("mother", "Mother Roll Ref.", "text")}
+        ${inp("rep", "Repeat Length", "number", "0.01")}
+        ${inp("wid", "Width", "number", "0.1")}
+        ${ROLL_QUAL.map(([k, l]) => sel(k, l)).join("")}
+        ${inp("stat", "Static Value", "number", "0.01")}
+        ${inp("wt", "Roll Wt.", "number", "0.1")}
+        <td class="roll-del"><button type="button" class="btn btn-ghost roll-qir" onclick="qirFromRoll(this)">🚫 QIR</button><button type="button" class="btn btn-danger" onclick="this.closest('tr').remove();renumberRolls();rollEval()">✕</button></td>`;
+    document.getElementById("roll-body").appendChild(tr);
+    renumberRolls();
+    rollEval();
 }
 
-function setChk(k, v, quiet) {
-    document.getElementById("c-" + k).value = v;
-    paintChk(k);
-    if (!quiet) { chkCount(); evalAuto(); }
+function renumberRolls() {
+    document.querySelectorAll("#roll-body .roll-row").forEach((tr, i) => { tr.querySelector(".roll-no").textContent = i + 1; });
 }
 
-function setAllChk(v) {
-    CHECKS.forEach(([k]) => setChk(k, v, true));
-    chkCount(); evalAuto();
+function rollVals(tr) {
+    const o = {};
+    tr.querySelectorAll("[data-r]").forEach(i => o[i.dataset.r] = i.value);
+    return o;
+}
+function getRolls() { return [...document.querySelectorAll("#roll-body .roll-row")].map(rollVals); }
+
+function dupRoll() {
+    const rows = getRolls();
+    if (!rows.length) { addRoll(); return; }
+    const l = { ...rows[rows.length - 1] }; delete l.time; delete l.wt;
+    addRoll(l);
 }
 
-function chkCount() {
-    const v = k => document.getElementById("c-" + k).value;
-    const p = CHECKS.filter(([k]) => v(k) === "pass").length, f = CHECKS.filter(([k]) => v(k) === "fail").length;
-    const el = document.getElementById("chk-count");
-    if (el) el.innerHTML = `<span class="chk-p">✓ ${p}</span> <span class="chk-f">✕ ${f}</span> <span class="chk-n">${CHECKS.length - p - f} N/A</span>`;
+function setAllRoll(v) {
+    const trs = document.querySelectorAll("#roll-body .roll-row");
+    const tr = trs[trs.length - 1]; if (!tr) return;
+    ROLL_QUAL.forEach(([k]) => { const s = tr.querySelector(`[data-r="${k}"]`); if (s) s.value = v; });
+    rollEval();
 }
 
-function colorChk(el) {
-    el.className = el.value === "pass" ? "pass" : el.value === "fail" ? "fail" : "";
+// numeric value vs Standard ± Tolerance  -> "na" | "pass" | "fail"
+function tolState(v, std, tol) {
+    const n = parseFloat(v);
+    if (!Number.isFinite(n) || std === null) return "na";
+    return Math.abs(n - std) <= (Math.abs(tol ?? 0)) + 1e-9 ? "pass" : "fail";
+}
+
+function rollStats() {
+    const rs = getRolls(), sRep = num("m-repeat-std"), tRep = num("m-repeat-tol"), sW = num("w-std"), tW = num("w-tol");
+    let nok = 0, repOut = 0, widOut = 0;
+    rs.forEach(r => {
+        ROLL_QUAL.forEach(([k]) => { if (r[k] === "nok") nok++; });
+        if (tolState(r.rep, sRep, tRep) === "fail") repOut++;
+        if (tolState(r.wid, sW, tW) === "fail") widOut++;
+    });
+    return { rows: rs.length, nok, repOut, widOut, sRep, tRep, sW, tW };
+}
+
+function rollTotals() {
+    const rows = getRolls(), n = rows.length;
+    const w = rows.map(r => parseFloat(r.wt)).filter(Number.isFinite);
+    const tot = w.reduce((a, b) => a + b, 0);
+    const el = document.getElementById("roll-total");
+    if (el) el.innerHTML = `Rolls: <b>${n}</b> &nbsp;·&nbsp; TOTAL weight: <b>${+tot.toFixed(2)} kg</b>${w.length < n ? ` <span class="hint">(${n - w.length} roll(s) without weight)</span>` : ""}`;
+    return { n, tot: +tot.toFixed(2) };
+}
+
+function rollEval() {
+    rollTotals();
+    const s = rollStats();
+    document.querySelectorAll("#roll-body .roll-row").forEach(tr => {
+        const v = rollVals(tr);
+        const paint = (k, st) => { const e = tr.querySelector(`[data-r="${k}"]`); if (e) e.dataset.st = st; };
+        paint("rep", tolState(v.rep, s.sRep, s.tRep)); paint("wid", tolState(v.wid, s.sW, s.tW));
+        ROLL_QUAL.forEach(([k]) => paint(k, v[k] === "ok" ? "pass" : v[k] === "nok" ? "fail" : "na"));
+        tr.classList.toggle("roll-bad", tolState(v.rep, s.sRep, s.tRep) === "fail" || tolState(v.wid, s.sW, s.tW) === "fail" || ROLL_QUAL.some(([k]) => v[k] === "nok"));
+    });
+    const have = new Set([...document.querySelectorAll('#qir-list [data-q="rollno"]')].map(i => i.value));
+    document.querySelectorAll("#roll-body .roll-row").forEach((tr, i) => {
+        tr.classList.toggle("roll-qd", have.has(String(i + 1)));
+        const b = tr.querySelector(".roll-qir"); if (b) b.textContent = have.has(String(i + 1)) ? "🚫 QIR ✓" : "🚫 QIR";
+    });
+    evalAuto();
 }
 
 function resetForm() {
     document.querySelectorAll("#inspection-form input:not(#i-tol)").forEach(i => i.value = "");
     document.getElementById("i-tol").value = "3";
     document.getElementById("m-repeat-tol").value = "0.2";
-    document.getElementById("i-roll").value = "1";
-    CHECKS.forEach(([k]) => setChk(k, "na", true)); chkCount();
-    document.getElementById("m-bar").value = "";
+    document.getElementById("w-tol").value = "1";
+    setPre("pre1", ""); setPre("pre2", "");
+    document.getElementById("roll-body").innerHTML = "";
+    document.getElementById("qir-list").innerHTML = "";
+    rollCount = 0;
+    addRoll();
     document.getElementById("st-body").innerHTML = "";
     stCount = 0;
     manualResult = false;
@@ -1111,25 +1454,7 @@ function resetForm() {
     document.getElementById("i-no").value   = genNo();
     document.getElementById("i-date").value = nowLocal();
     imgReset(true);
-    repeatEval();
-}
-
-// next roll of the SAME job: keep job / setup / reference / colour targets; clear everything measured on the previous roll
-function nextRoll(n) {
-    ["m-reg", "m-repeat", "m-solv", "m-adh", "m-rub", "r-notes"].forEach(id => { const e = document.getElementById(id); if (e) e.value = ""; });
-    const bar = document.getElementById("m-bar"); if (bar) bar.value = "";
-    CHECKS.forEach(([k]) => setChk(k, "na", true)); chkCount();
-    document.querySelectorAll("#st-body .st-card").forEach(c => c.querySelectorAll('[data-f^="m"]').forEach(i => { if (["mL", "ma", "mb"].includes(i.dataset.f)) i.value = ""; }));
-    imgData.smp = null; imgResult = null;
-    const p = document.getElementById("prev-smp"); if (p) { p.src = ""; p.style.display = "none"; }
-    const r = document.getElementById("img-results"); if (r) r.innerHTML = "";
-    const pr = document.getElementById("ocr-progress"); if (pr) pr.textContent = "";
-    const rl = document.getElementById("i-roll"); if (rl) rl.value = n;
-    document.getElementById("i-date").value = nowLocal();
-    manualResult = false;
-    calcAllDE(); repeatEval();
-    if (typeof showTab === "function") showTab(0, true);
-    showToast("Roll " + n + " ready — job & setup kept (جاهز للرول " + n + ")", "success");
+    evalAuto();
 }
 
 // ── STATIONS ─────────────────────────────────────────────────
@@ -1193,50 +1518,38 @@ function calcAllDE() {
 }
 
 // ── AUTO EVALUATION ──────────────────────────────────────────
-// Repeat length: measured must be within Standard ± Tolerance
-function repeatState() {
-    const std = num("m-repeat-std"), tol = num("m-repeat-tol"), m = num("m-repeat");
-    if (std === null || m === null) return { st: "na" };
-    const t = tol === null ? 0 : Math.abs(tol), diff = m - std;
-    return { st: Math.abs(diff) <= t + 1e-9 ? "pass" : "fail", diff, std, tol: t, m };
-}
-function repeatEval() {
-    const s = repeatState(), b = document.getElementById("m-repeat-badge");
-    if (b) {
-        b.textContent = s.st === "na" ? "—" : s.st === "pass" ? `✓ OK (${s.diff >= 0 ? "+" : ""}${s.diff.toFixed(2)})` : `✕ OUT (${s.diff >= 0 ? "+" : ""}${s.diff.toFixed(2)})`;
-        b.style.color = s.st === "pass" ? "#1f9d63" : s.st === "fail" ? "#d64545" : "";
-    }
-    evalAuto();
-}
-
 function evalAuto() {
     const w = [];
-    const dyne = num("i-dyne"), reg = num("m-reg"), solv = num("m-solv"), adh = num("m-adh");
-
+    const dyne = num("i-dyne");
     if (dyne !== null && dyne < 38)  w.push("Corona treatment below 38 dyne — adhesion risk.");
-    if (reg  !== null && reg  > 0.15) w.push("Register error exceeds 0.15 mm.");
-    if (solv !== null && solv > 10)   w.push("Residual solvent exceeds 10 mg/m².");
-    const rp = repeatState();
-    if (rp.st === "fail") w.push(`Repeat length ${rp.m} mm is outside ${rp.std} ± ${rp.tol} mm (${rp.diff >= 0 ? "+" : ""}${rp.diff.toFixed(2)}).`);
-    if (adh  !== null && adh  < 95)   w.push("Tape-test adhesion below 95%.");
+
+    const pre1 = val("pre1"), pre2 = val("pre2");
+    if (pre1 === "no") w.push("Pre-operational: reference sample is NOT available.");
+    if (pre2 === "no") w.push("Pre-operational: reference sample does NOT match the approved artwork.");
+
+    const rs = rollStats();
+    // roll problems: each one needs a QIR for that roll; once it has one, the run is not blocked
+    const have = new Set([...document.querySelectorAll('#qir-list [data-q="rollno"]')].map(i => i.value));
+    const unc = [], cov = [];
+    getRolls().forEach((r, i) => { if (rollProblems(r, rs).length) (have.has(String(i + 1)) ? cov : unc).push(i + 1); });
+    if (unc.length) w.push(`Roll problem on roll #${unc.join(", #")} — raise a QIR for the rejected quantity (🚫 QIR button).`);
+    const info = cov.length ? [`✓ QIR raised for roll #${cov.join(", #")} — inspection continues.`] : [];
 
     const badDE = document.querySelectorAll("#st-body .de-bad").length;
     if (badDE) w.push(`${badDE} station(s) exceed the ΔE tolerance.`);
-
-    const fails = CHECKS.filter(([k]) => document.getElementById("c-" + k)?.value === "fail").length;
-    if (fails) w.push(`${fails} quality check(s) marked Fail.`);
 
     const imgCrit = imgResult ? imgResult.findings.filter(f => f.sev === "crit").length : 0;
     const imgWarn = imgResult ? imgResult.findings.filter(f => f.sev === "warn").length : 0;
     if (imgCrit) w.push(`Image comparison: ${imgCrit} critical difference(s) found.`);
     else if (imgWarn) w.push(`Image comparison: ${imgWarn} warning(s) — review.`);
 
-    document.getElementById("auto-warn").innerHTML = w.length ? "⚠ " + w.join("<br>⚠ ") : "";
-    if (typeof updateTabMarks === "function") updateTabMarks({ dyne, reg, solv, adh, badDE, fails, imgCrit, imgWarn, rep: rp.st });
+    const wh = (w.length ? "⚠ " + w.join("<br>⚠ ") : "") + (info.length ? (w.length ? "<br>" : "") + `<span style="color:var(--green)">${info.join("<br>")}</span>` : "");
+    ["auto-warn", "auto-warn-d"].forEach(id => { const e = document.getElementById(id); if (e) e.innerHTML = wh; });
+    if (typeof updateTabMarks === "function") updateTabMarks({ dyne, pre: (pre1 === "no" || pre2 === "no"), badDE, rs, imgCrit, imgWarn, unc: unc.length });
 
     if (!manualResult) {
         document.getElementById("r-result").value =
-            !w.length ? "approved" : (fails || badDE || imgCrit || rp.st === "fail") ? "rejected" : "hold";
+            !w.length ? "approved" : (badDE || imgCrit) ? "rejected" : "hold";
         paintResult();
     }
 }
@@ -1250,21 +1563,31 @@ function paintResult() {
 }
 
 // ── SAVE ─────────────────────────────────────────────────────
-async function saveInspection(goNext) {
+async function saveInspection() {
     const job_no = val("i-job").trim();
     const inspector = val("i-inspector").trim();
 
-    if (!job_no)    { showToast("Job / Order No required", "warn"); return; }
-    if (!inspector) { showToast("QC Inspector required", "warn"); return; }
+    if (!job_no)    { showToast("Job Order No required", "warn"); return; }
+    if (!inspector) { showToast("Quality Control Inspector required", "warn"); return; }
 
-    const checks = {};
-    CHECKS.forEach(([k]) => checks[k] = val("c-" + k));
-    checks._repeat_std = num("m-repeat-std"); checks._repeat_tol = num("m-repeat-tol");
-    const roll = Math.max(1, parseInt(val("i-roll")) || 1); checks._roll = roll;
+    const rolls = getRolls();
+    const reps = rolls.map(r => parseFloat(r.rep)).filter(Number.isFinite);
+    const checks = {
+        _v: 2,
+        _form: {
+            code: val("i-code").trim(), qty: val("i-qty").trim(), inkman: val("i-inkman").trim(), artwork: val("i-artwork").trim(),
+            supervisor: val("i-supervisor").trim(), pre1: val("pre1"), pre2: val("pre2"),
+            total_wt: rollTotals().tot, rolls_n: rolls.length, downtime: num("i-downtime"), rep_std: num("m-repeat-std"), rep_tol: num("m-repeat-tol"), wid_std: num("w-std"), wid_tol: num("w-tol")
+        },
+        _rolls: rolls
+    };
+    const qs = getQirs();
+    if (qs.some(q => !(parseFloat(q.qty) > 0))) { showToast("QIR: enter the rejected quantity", "warn"); showTab(6, true); return; }
+    if (qs.length) checks._qirs = qs;
     const stations = [...document.querySelectorAll("#st-body .st-card")].map(rowVals);
 
     const body = {
-        inspection_no: val("i-no") + "-R" + roll,
+        inspection_no: val("i-no"),
         inspected_at:  new Date(val("i-date") || Date.now()).toISOString(),
         job_no, inspector,
         customer: val("i-customer").trim(),
@@ -1277,9 +1600,9 @@ async function saveInspection(goNext) {
         dyne: num("i-dyne"), speed: num("i-speed"), dryer_temp: num("i-temp"),
         plate: val("i-plate").trim(), ink_system: val("i-system"),
         de_tolerance: num("i-tol") ?? 3,
-        register_error: num("m-reg"), repeat_length: num("m-repeat"),
-        residual_solvent: num("m-solv"), barcode_grade: val("m-bar") || null,
-        adhesion_pct: num("m-adh"), rub_cycles: num("m-rub"),
+        register_error: null, repeat_length: reps.length ? +(reps.reduce((a, b) => a + b, 0) / reps.length).toFixed(2) : null,
+        residual_solvent: null, barcode_grade: null,
+        adhesion_pct: null, rub_cycles: null,
         stations, checks,
         ref_image:    imgData.ref ? imgData.ref.url : null,
         sample_image: imgData.smp ? imgData.smp.url : null,
@@ -1295,9 +1618,8 @@ async function saveInspection(goNext) {
 
     const result = await dbPost("sample_inspections", body);
     if (result.ok) {
-        showToast("✓ Inspection saved — Roll " + roll, "success");
-        if (goNext === true) { nextRoll(roll + 1); loadInspections(); }
-        else { resetForm(); toggleForm(); loadInspections(); }
+        showToast("✓ Inspection saved", "success");
+        resetForm(); toggleForm(); loadInspections();
     } else {
         showToast("Error: " + (result.data?.message || "Unknown"), "error");
     }
@@ -1314,6 +1636,7 @@ async function loadInspections() {
     }
     allInspections = data;
     renderInspections(data);
+    if (document.getElementById("qr-out").innerHTML) qirReportShow();
     updateStats(data);
 }
 
@@ -1325,12 +1648,13 @@ function updateStats(data) {
     s("stat-rejected", data.filter(x => x.result === "rejected").length);
 }
 
+
 function filterInspections() {
     const q  = document.getElementById("search-input").value.toLowerCase();
     const st = document.getElementById("filter-result").value;
     renderInspections(allInspections.filter(x => {
-        const hay = [x.inspection_no, x.job_no, x.customer, x.product, x.inspector].join(" ").toLowerCase();
-        return hay.includes(q) && (!st || x.result === st);
+        const hay = [x.job_no, x.customer].join(" ").toLowerCase();
+        return hay.includes(q) && (!st || (st === "qir" ? !!(x.checks && x.checks._qirs && x.checks._qirs.length) : x.result === st));
     }));
 }
 
@@ -1347,21 +1671,84 @@ function renderInspections(data) {
         <td>${esc(x.customer) || "—"}</td>
         <td>${esc(x.product) || "—"}</td>
         <td>${esc(x.inspector)}</td>
-        <td><span class="badge badge-${RESULT_BADGE[x.result]}">${esc(x.result).toUpperCase()}</span></td>
+        <td><span class="badge badge-${RESULT_BADGE[x.result]}">${esc(x.result).toUpperCase()}</span>${(x.checks && x.checks._qirs && x.checks._qirs.length) ? ` <span class="badge badge-rejected">QIR × ${x.checks._qirs.length}${x.checks._qirs.some(q => q.status !== "closed") ? " · OPEN" : " · CLOSED"}</span>` : ""}</td>
         <td style="color:var(--text-3)">${new Date(x.inspected_at).toLocaleDateString()}</td>
         <td class="td-actions">
             <button class="btn btn-ghost" style="font-size:0.75rem;padding:5px 10px"
                 onclick="viewInspection(${x.id})">👁 View</button>
             <button class="btn btn-ghost" style="font-size:0.75rem;padding:5px 10px"
                 onclick="printInspection(${x.id})">🖨 Print</button>
+            ${(x.checks && x.checks._qirs && x.checks._qirs.length) ? `<button class="btn btn-ghost" style="font-size:0.75rem;padding:5px 10px" onclick="printInspection(${x.id}, true)">🚫 QIR</button>` : ""}
             <button class="btn btn-danger" style="font-size:0.75rem;padding:5px 10px"
                 onclick="deleteInspection(${x.id},'${esc(x.inspection_no)}')">✕</button>
         </td>
     </tr>`).join("");
 }
 
-// ── REPORT HTML (used by modal + print) ──────────────────────
+// ── REPORT HTML (used by modal + print) ──
 function reportHTML(x) {
+    return ((x.checks && x.checks._v === 2) ? formReportHTML(x) : legacyReportHTML(x)) + qirReportHTML(x);
+}
+
+// the printed / viewed report: same layout & steps as paper form FQMP 3-3
+function formReportHTML(x) {
+    const f = (x.checks && x.checks._form) || {}, rolls = (x.checks && x.checks._rolls) || [];
+    const d = new Date(x.inspected_at), p2 = n => String(n).padStart(2, "0");
+    const dstr = `${p2(d.getDate())}/${p2(d.getMonth() + 1)}/${d.getFullYear()}`;
+    const box = on => `<span class="frm-box">${on ? "✔" : ""}</span>`;
+    const q = (txt, v) => `<div class="frm-pre"><span>➤ ${txt}</span><span>YES ${box(v === "yes")}</span><span>NO ${box(v === "no")}</span></div>`;
+    const info = (l, v) => `<tr><th>${l}</th><td>${esc(v) || ""}</td></tr>`;
+    const qc = v => v === "ok" ? `<b class="q-ok">OK</b>` : v === "nok" ? `<b class="q-nok">NOK ✕</b>` : "";
+    const num = (v, std, tol) => {
+        if (v === "" || v == null) return "";
+        const n = parseFloat(v), s = (f[std] === null || f[std] === undefined || f[std] === "") ? null : Number(f[std]);
+        const bad = s !== null && Number.isFinite(n) && Math.abs(n - s) > Math.abs(Number(f[tol]) || 0) + 1e-9;
+        return bad ? `<b class="q-nok">${esc(v)} ✕</b>` : esc(v);
+    };
+    const rows = rolls.map(r => `<tr>
+        <td>${esc(r.time)}</td><td>${esc(r.mother)}</td><td>${num(r.rep, "rep_std", "rep_tol")}</td><td>${num(r.wid, "wid_std", "wid_tol")}</td>
+        ${ROLL_QUAL.map(([k]) => `<td>${qc(r[k])}</td>`).join("")}
+        <td>${esc(r.stat)}</td><td>${esc(r.wt)}</td></tr>`);
+    while (rows.length < 8) rows.push(`<tr>${"<td>&nbsp;</td>".repeat(13)}</tr>`);
+    const spec = (f.rep_std != null || f.wid_std != null) ? `<div class="frm-spec">${f.rep_std != null ? `Repeat Length standard: <b>${esc(f.rep_std)} ± ${esc(f.rep_tol ?? 0)} mm</b>` : ""}${f.rep_std != null && f.wid_std != null ? " &nbsp;·&nbsp; " : ""}${f.wid_std != null ? `Width standard: <b>${esc(f.wid_std)} ± ${esc(f.wid_tol ?? 0)} mm</b>` : ""}</div>` : "";
+    const cls = x.result === "approved" ? "ok" : x.result === "rejected" ? "no" : "hold";
+    const cell = (l, v) => `<div style="background:var(--bg2);padding:8px 10px;border-radius:8px;border:1px solid var(--border)"><div style="font-size:0.68rem;color:var(--text-3);text-transform:uppercase;margin-bottom:2px">${l}</div><div style="font-weight:700">${esc(v) || "—"}</div></div>`;
+    const grid = items => `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-bottom:14px">${items.map(([l, v]) => cell(l, v)).join("")}</div>`;
+    const tol = Number(x.de_tolerance) || 3;
+    const stRows = (x.stations || []).map((s, i) => { const de = deltaE76(s); return `<tr><td>${i + 1}</td><td>${esc(s.color) || "—"}</td><td>${esc(s.batch) || "—"}</td><td>${esc(s.anilox) || "—"}</td><td>${esc(s.visc) || "—"}</td><td>${esc(s.tL)} / ${esc(s.ta)} / ${esc(s.tb)}</td><td>${esc(s.mL)} / ${esc(s.ma)} / ${esc(s.mb)}</td><td class="${de === null ? "" : de <= tol ? "de-ok" : "de-bad"}">${de === null ? "—" : de.toFixed(2)}</td></tr>`; }).join("");
+
+    return `<div class="frm">
+        <table class="frm-head"><tr>
+            <td rowspan="2" class="frm-logo"><b class="frm-3p">3P</b><div>PRIME PLASTIC PRODUCTS</div></td>
+            <td rowspan="2" class="frm-title">PRINTING PROCESS<br>MONITORING REPORT</td>
+            <td>Doc. No.<br><b>FQMP 3-3</b></td><td>Date:<br><b>${dstr}</b></td></tr>
+            <tr><td>Rev. 01</td><td>Page 1 of 1</td></tr></table>
+        <table class="frm-info"><tbody>
+            <tr><th>Customer Name:</th><td>${esc(x.customer)}</td><th>Date:</th><td>${dstr}</td></tr>
+            <tr><th>Job order No:</th><td>${esc(x.job_no)}</td><th>Shift:</th><td>${esc(x.shift)}</td></tr>
+            <tr><th>Product Name:</th><td>${esc(x.product)}</td><th>Machine Name:</th><td>${esc(x.machine)}</td></tr>
+            <tr><th>Product Code:</th><td>${esc(f.code)}</td><th>Operator Name:</th><td>${esc(x.operator)}</td></tr>
+            <tr><th>Quantity:</th><td>${esc(f.qty)}</td><th>Inkman:</th><td>${esc(f.inkman)}</td></tr>
+            <tr><th>Inspection No:</th><td>${esc(x.inspection_no)}</td><th>Artwork No:</th><td>${esc(f.artwork)}</td></tr>
+        </tbody></table>
+        <div class="frm-sec">PRE - OPERATIONAL CHECKLIST:</div>
+        ${q("Is the Reference Sample available?", f.pre1)}
+        ${q("Does the Reference Sample match the Approved Artwork?", f.pre2)}
+        ${spec}
+        <div class="frm-scroll"><table class="frm-roll"><thead><tr><th>TIME</th><th>Mother Roll Ref.</th><th>Repeat Length</th><th>Width</th><th>Color Matching</th><th>Text Matching</th><th>Print Quality</th><th>Registration</th><th>Barcode</th><th>Tape Test</th><th>Photo Cell</th><th>Static Value</th><th>Roll Wt.</th></tr></thead>
+        <tbody>${rows.join("")}<tr class="frm-total"><td colspan="12" style="text-align:right"><b>TOTAL (${rolls.length} roll${rolls.length === 1 ? "" : "s"})</b></td><td><b>${+rolls.map(r => parseFloat(r.wt)).filter(Number.isFinite).reduce((a, b) => a + b, 0).toFixed(2)}</b></td></tr></tbody></table></div>
+        <div class="frm-remark"><b>Remark during inspection:</b> ${esc(x.notes)}</div>
+        <table class="frm-sign"><tr><td>Quality Control Inspector:<br>Name &amp; Signature: <b>${esc(x.inspector)}</b></td><td>Reviewed by: Printing Supervisor:<br>Name &amp; Signature: <b>${esc(f.supervisor)}</b></td></tr></table>
+        <div class="res-box ${cls}" style="margin-top:14px">${esc(x.result).toUpperCase()}</div>
+        <div class="frm-extra">
+            <div class="sec-title">Substrate &amp; Setup</div>
+            ${grid([["Substrate", x.substrate], ["Thickness µm", x.micron], ["Width mm", x.web_width], ["Corona dyne", x.dyne], ["Speed m/min", x.speed], ["Dryer °C", x.dryer_temp], ["Plate", x.plate], ["Ink System", x.ink_system], ["Stage", x.stage]])}
+            ${stRows ? `<div class="sec-title">Color Stations</div><div style="border:1px solid var(--border);border-radius:8px;overflow:auto;margin-bottom:14px"><table><thead><tr><th>#</th><th>Color</th><th>Batch</th><th>Anilox</th><th>Visc</th><th>Target L/a/b</th><th>Measured L/a/b</th><th>ΔE (tol ${tol})</th></tr></thead><tbody>${stRows}</tbody></table></div>` : ""}
+            ${imageSectionHTML(x)}
+        </div></div>`;
+}
+
+function legacyReportHTML(x) {
     const tol = Number(x.de_tolerance) || 3;
     const stRows = (x.stations || []).map((s, i) => {
         const de = deltaE76(s);
@@ -1441,7 +1828,7 @@ function handleOverlayClick(e) {
 }
 
 // ── PRINT (clean white report + signatures) ──────────────────
-function printInspection(id) {
+function printInspection(id, qirOnly) {
     const x = allInspections.find(a => a.id === id);
     if (!x) return;
 
@@ -1453,7 +1840,8 @@ function printInspection(id) {
         <link rel="stylesheet" href="./style.css">
         <style>${document.getElementById("si-css").textContent}</style>
         <style>
-            body{background:#fff!important;color:#000!important;padding:20px}
+            @page{size:A4 landscape;margin:8mm}
+            body{background:#fff!important;color:#000!important;padding:12px}
             *{color:#000!important;border-color:#999!important;background:transparent!important;box-shadow:none!important}
             .res-box{border:2px solid #000!important}
             .sign-row{display:flex;justify-content:space-between;margin-top:50px}
@@ -1465,8 +1853,8 @@ function printInspection(id) {
                 <div style="font-size:.8rem">Flexo Print — Sample Inspection Report</div></div>
             <div style="text-align:right;font-size:.85rem"><strong>${esc(x.inspection_no)}</strong><br>${new Date(x.inspected_at).toLocaleString()}</div>
         </div>
-        ${reportHTML(x)}
-        <div class="sign-row"><div>Operator</div><div>QC Inspector</div><div>Production Manager</div></div>
+        ${qirOnly ? qirReportHTML(x) : reportHTML(x)}
+        ${qirOnly ? "" : (x.checks && x.checks._v === 2) ? "" : '<div class="sign-row"><div>Operator</div><div>QC Inspector</div><div>Production Manager</div></div>'}
         <script>window.onload=()=>setTimeout(()=>window.print(),400)<\/script>
         </body></html>`);
     w.document.close();
@@ -1478,6 +1866,107 @@ async function deleteInspection(id, no) {
     const result = await dbDelete("sample_inspections", id);
     if (result.ok) { showToast("Deleted", "success"); loadInspections(); }
     else showToast("Delete failed", "error");
+}
+
+
+// ── QIR REPORTS (monthly / yearly) ───────────────────────────
+function qirRepType() {
+    const y = val("qr-type") === "year";
+    document.getElementById("qr-m-wrap").style.display = y ? "none" : "";
+    document.getElementById("qr-y-wrap").style.display = y ? "" : "none";
+}
+
+function qirRepRows() {
+    const yearly = val("qr-type") === "year";
+    const now = new Date();
+    const key = yearly ? (val("qr-year") || String(now.getFullYear())) : (val("qr-month") || now.toISOString().slice(0, 7));
+    const rows = [];
+    (allInspections || []).forEach(x => ((x.checks && x.checks._qirs) || []).forEach(q => {
+        const d = (q.date || String(x.inspected_at).slice(0, 10));
+        if (String(d).slice(0, yearly ? 4 : 7) === key) rows.push({ ...q, date: d, insp: x });
+    }));
+    rows.sort((a, b) => String(a.date).localeCompare(String(b.date)));
+    return { rows, key, yearly };
+}
+
+// group rows -> [{k, n, qty:{unit:sum}}] sorted by count
+function qirGroup(rows, fn) {
+    const m = {};
+    rows.forEach(r => {
+        const k = (fn(r) || "—").toString().trim() || "—";
+        const g = m[k] || (m[k] = { k, n: 0, qty: {} });
+        g.n++;
+        const n = parseFloat(r.qty); if (Number.isFinite(n)) g.qty[r.unit] = (g.qty[r.unit] || 0) + n;
+    });
+    return Object.values(m).sort((a, b) => b.n - a.n);
+}
+const qtyStr = o => Object.entries(o).map(([u, n]) => `${+n.toFixed(2)} ${u}`).join(" + ") || "—";
+
+function qirReportHTML2() {
+    const { rows, key, yearly } = qirRepRows();
+    const dn = Object.fromEntries(QIR_DISP);
+    const tot = {}; rows.forEach(r => { const n = parseFloat(r.qty); if (Number.isFinite(n)) tot[r.unit] = (tot[r.unit] || 0) + n; });
+    const open = rows.filter(r => r.status !== "closed").length;
+    const card = (l, v) => `<div style="background:var(--bg2);padding:10px 12px;border-radius:8px;border:1px solid var(--border)"><div style="font-size:0.68rem;color:var(--text-3);text-transform:uppercase;margin-bottom:2px">${l}</div><div style="font-weight:800;font-size:1.05rem">${v}</div></div>`;
+    const tbl = (title, g) => `<div class="qg1"><div class="sec-title" style="margin-top:14px">${title}</div><div style="border:1px solid var(--border);border-radius:8px;overflow:auto"><table><thead><tr><th>${title.split(" — ")[0]}</th><th>QIR count</th><th>Rejected qty</th></tr></thead><tbody>${g.map(r => `<tr><td>${esc(r.k)}</td><td>${r.n}</td><td>${esc(qtyStr(r.qty))}</td></tr>`).join("")}</tbody></table></div></div>`;
+    const head = `<div style="font-weight:800;font-size:1.1rem;margin-bottom:10px">QIR ${yearly ? "Yearly" : "Monthly"} Report — ${esc(key)}</div>`;
+    if (!rows.length) return head + `<div style="color:var(--text-3)">No QIR in this period.</div>`;
+    const inspCount = new Set(rows.map(r => r.insp.id)).size;
+    let html = head + `<div class="kpis" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px">
+        ${card("Total QIRs", rows.length)}${card("Total rejected", esc(qtyStr(tot)))}${card("Open", open)}${card("Closed", rows.length - open)}${card("Inspections affected", inspCount)}</div>`;
+    html += `<div class="qgrid">`;
+    if (yearly) html += tbl("Month", qirGroup(rows, r => String(r.date).slice(0, 7)).sort((a, b) => a.k.localeCompare(b.k)));
+    html += tbl("Customer", qirGroup(rows, r => r.insp.customer));
+    html += tbl("Machine", qirGroup(rows, r => r.insp.machine));
+    html += tbl("Defect", qirGroup(rows, r => r.defect));
+    html += tbl("Root cause", qirGroup(rows, r => r.cause));
+    html += tbl("Disposition", qirGroup(rows, r => dn[r.disp] || r.disp));
+    html += `</div>`;
+    html += `<div class="sec-title" style="margin-top:14px">Details</div><div style="border:1px solid var(--border);border-radius:8px;overflow:auto"><table><thead><tr><th>QIR No</th><th>Date</th><th>Job</th><th>Customer</th><th>Roll</th><th>Defect</th><th>Qty</th><th>Disposition</th><th>Status</th></tr></thead><tbody>${rows.map(r => `<tr><td class="td-code">${esc(r.no)}</td><td>${esc(r.date)}</td><td>${esc(r.insp.job_no)}</td><td>${esc(r.insp.customer)}</td><td>${esc(r.roll)}${r.extent === "part" ? " (part)" : ""}</td><td>${esc(r.defect)}</td><td>${esc(r.qty)} ${esc(r.unit)}</td><td>${esc(dn[r.disp] || r.disp)}</td><td>${r.status === "closed" ? "Closed" : "Open"}</td></tr>`).join("")}</tbody></table></div>`;
+    return html;
+}
+
+function qirReportShow() { document.getElementById("qr-out").innerHTML = qirReportHTML2(); }
+
+function qirReportPrint() {
+    const w = window.open("", "_blank");
+    if (!w) { showToast("Allow pop-ups to print", "warn"); return; }
+    // everything is squeezed onto ONE A4 landscape sheet: compact styles + auto-scale to fit
+    w.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>QIR Report</title><link rel="stylesheet" href="./style.css">
+        <style>
+            @page{size:A4 landscape;margin:6mm}
+            html,body{background:#fff!important;color:#000!important;margin:0;padding:0}
+            *{color:#000!important;border-color:#999!important;background:transparent!important;box-shadow:none!important}
+            #rep{width:1090px;font-size:10px;line-height:1.25;padding:0}
+            #rep table{width:100%;border-collapse:collapse}
+            #rep th,#rep td{padding:2px 5px!important;font-size:9.5px!important;border:1px solid #999;white-space:normal!important;text-align:start}
+            #rep .sec-title{margin:6px 0 3px!important;font-size:10px!important}
+            #rep .qgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:0 10px;align-items:start}
+            #rep div[style*="overflow"]{overflow:visible!important;border:0!important}
+            #rep h2{margin:0 0 4px;font-size:15px}
+            #rep .kpis{gap:5px!important}
+        </style></head><body><div id="rep">
+        <h2><span style="color:#dc2626!important">3</span><span style="color:#16a34a!important">P</span> INK LAB — Quality Inspection Rejection</h2>
+        ${qirReportHTML2()}</div>
+        <script>window.onload=()=>setTimeout(()=>{
+            const el=document.getElementById("rep"), H=(194/25.4)*96-6, W=(281/25.4)*96;
+            const s=Math.min(1,H/el.scrollHeight,W/el.scrollWidth);
+            if(s<1) el.style.zoom=s;
+            window.print();
+        },500)<\/script></body></html>`);
+    w.document.close();
+}
+
+function qirReportCsv() {
+    const { rows, key } = qirRepRows();
+    if (!rows.length) { showToast("No QIR in this period", "warn"); return; }
+    const dn = Object.fromEntries(QIR_DISP);
+    const cols = ["QIR No", "Date", "Inspection", "Job", "Customer", "Product", "Machine", "Roll", "Extent", "From m", "To m", "Qty", "Unit", "Defect", "Root cause", "Disposition", "Action", "Corrective", "Responsible", "Status"];
+    const c = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
+    const lines = [cols.map(c).join(",")].concat(rows.map(r => [r.no, r.date, r.insp.inspection_no, r.insp.job_no, r.insp.customer, r.insp.product, r.insp.machine, r.roll, r.extent, r.from, r.to, r.qty, r.unit, r.defect, r.cause, dn[r.disp] || r.disp, r.action, r.capa, r.resp, r.status].map(c).join(",")));
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob(["﻿" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" }));
+    a.download = `QIR-${key}.csv`; document.body.appendChild(a); a.click(); a.remove();
 }
 
 // ── INIT ─────────────────────────────────────────────────────
@@ -2867,8 +3356,8 @@ async function deleteFromLib() {
 // ══════════════════════════════════════════════════════════════
 // FORM TABS — one section at a time, so there is almost no scrolling
 // ══════════════════════════════════════════════════════════════
-const TAB_NAMES = [["1", "Job", "الشغلانة"], ["2", "Setup", "الإعداد"], ["3", "Colors", "الألوان"], ["4", "Checks", "الفحوصات"], ["5", "Measure", "القياسات"], ["6", "Images", "الصور"], ["7", "Decision", "القرار"]];
-const TAB_ICONS = ["📋", "⚙️", "🎨", "✅", "📏", "🖼️", "⚖️"];
+const TAB_NAMES = [["1", "Job"], ["2", "Setup"], ["3", "Colors"], ["4", "Rolls"], ["5", "Images"], ["6", "Decision"], ["7", "QIR"]];
+const TAB_ICONS = ["📋", "⚙️", "🎨", "🧻", "🖼️", "⚖️", "🚫"];
 let curTab = 0, tabPanes = [];
 
 function buildTabs() {
@@ -2887,7 +3376,7 @@ function buildTabs() {
 
     // the warnings belong next to the decision
     const warn = document.getElementById("auto-warn");
-    if (warn) tabPanes[6].insertBefore(warn, tabPanes[6].children[1] || null);
+    // (warnings stay under the roll table and are repeated in the decision tab)
 
     // tab bar
     const bar = document.createElement("div");
@@ -2903,25 +3392,20 @@ function buildTabs() {
     act.innerHTML = `<button type="button" class="btn btn-ghost" id="tab-back" onclick="showTab(curTab - 1, true)">← Back</button>
                      <button type="button" class="btn btn-ghost" id="tab-next" onclick="showTab(curTab + 1, true)">Next →</button>`;
     const saveBtn = body.querySelector('button[onclick="saveInspection()"]');
-    if (saveBtn) {
-        saveBtn.textContent = "💾 Save";
-        const nb = document.createElement("button");
-        nb.type = "button"; nb.className = "btn btn-primary"; nb.textContent = "💾➕ Save & Next Roll";
-        nb.setAttribute("onclick", "saveInspection(true)");
-        act.appendChild(nb); act.appendChild(saveBtn);
-    }
+    if (saveBtn) { saveBtn.textContent = "💾 Save Inspection"; act.appendChild(saveBtn); }
     body.appendChild(act);
     showTab(0);
 }
 
 function showTab(i, scroll) {
     if (!tabPanes.length) return;
-    curTab = Math.max(0, Math.min(tabPanes.length - 1, i));
+    const last = tabPanes.length - 1;
+    curTab = Math.max(0, Math.min(last, i));
     tabPanes.forEach((p, k) => { p.style.display = k === curTab ? "block" : "none"; });
     document.querySelectorAll("#tabbar .tab-btn").forEach((b, k) => b.classList.toggle("on", k === curTab));
     const back = document.getElementById("tab-back"), next = document.getElementById("tab-next");
     if (back) back.style.visibility = curTab === 0 ? "hidden" : "visible";
-    if (next) next.style.display = curTab === tabPanes.length - 1 ? "none" : "";
+    if (next) next.style.display = curTab === last ? "none" : "";
     if (scroll) {
         const bar = document.getElementById("tabbar");
         if (bar) bar.scrollIntoView({ block: "start", behavior: "smooth" });
@@ -2934,19 +3418,22 @@ function showTab(i, scroll) {
 function updateTabMarks(m) {
     const set = (i, lvl) => { const el = document.getElementById("tm-" + i); if (el) el.className = "tab-mark" + (lvl ? " " + lvl : ""); };
     if (!m) { evalAuto(); return; }
+    set(0, m.pre ? "warn" : "");
     set(1, m.dyne !== null && m.dyne < 38 ? "warn" : "");
     set(2, m.badDE ? "bad" : "");
-    set(3, m.fails ? "bad" : "");
-    set(4, m.rep === "fail" ? "bad" : (m.reg !== null && m.reg > 0.15) || (m.solv !== null && m.solv > 10) || (m.adh !== null && m.adh < 95) ? "warn" : "");
-    set(5, m.imgCrit ? "bad" : m.imgWarn ? "warn" : "");
+    set(3, m.unc ? "bad" : "");
+    set(4, m.imgCrit ? "bad" : m.imgWarn ? "warn" : "");
+    set(6, m.unc ? "bad" : "");
 }
 
 try {
     document.getElementById("ai-key").value = localStorage.getItem("si_gemini_key") || "";
 } catch (e) {}
 
-buildChecks();
-chkCount();
+try {
+    document.getElementById("qr-month").value = new Date().toISOString().slice(0, 7);
+    document.getElementById("qr-year").value = new Date().getFullYear();
+} catch (e) {}
 buildTabs();
 loadInspections();
 loadRefLib();

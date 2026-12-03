@@ -15,6 +15,57 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        /* ===== Net Used report ===== */
+        .rp-controls { padding: 16px 20px 0; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+        .rp-controls input, .rp-controls select { background: var(--bg2); border: 1.5px solid var(--border); border-radius: var(--r-sm); color: var(--text); font-family: var(--font); font-size: .9rem; padding: 9px 12px; outline: none; }
+        .rp-controls input:focus, .rp-controls select:focus { border-color: var(--accent); }
+        .rp-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; padding: 16px 20px; }
+        .rp-card { background: var(--bg2); border: 1px solid var(--border); border-radius: 12px; padding: 12px; text-align: center; }
+        .rp-card b { display: block; font-size: 1.35rem; font-weight: 800; }
+        .rp-card span { font-size: .72rem; color: var(--text-3); text-transform: uppercase; font-weight: 700; letter-spacing: .5px; }
+        main { max-width: 1900px; width: 100%; padding-inline: 20px; }
+        #report-panel .table-wrap { overflow-x: visible; }
+        #rp-table { width: 100%; table-layout: auto; }
+        #rp-table td, #rp-table th { white-space: nowrap; padding: 8px 10px; }
+        #rp-table td:first-child { white-space: normal; min-width: 260px; }
+        #rp-table .rp-act { width: 1%; }
+        .rp-group td { background: var(--bg2); font-weight: 800; border-top: 2px solid var(--border2); }
+        .rp-group .num, #rp-table .num { text-align: right; font-family: var(--mono); }
+        .rp-bar { display: inline-block; width: 54px; height: 6px; border-radius: 99px; background: var(--surface3); vertical-align: middle; overflow: hidden; margin-inline-end: 6px; }
+        .rp-bar i { display: block; height: 100%; background: var(--green); }
+        .rp-total td { font-weight: 800; border-top: 2px solid var(--border2); background: var(--bg2); }
+        .rp-print-head { display: none; }
+        @media (max-width: 768px) {
+            .rp-controls input, .rp-controls select, .rp-controls button { width: auto !important; flex: 1 1 140px; }
+            #rp-table { min-width: 720px; }
+            #report-panel .table-wrap { overflow-x: auto; }
+        }
+        @media print {
+            @page { size: A4 portrait; margin: 8mm; }
+            body.print-report { background: #fff !important; }
+            body.print-report .bg-grid, body.print-report header, body.print-report .page-title,
+            body.print-report .stats-grid, body.print-report .toast, body.print-report .modal-overlay,
+            body.print-report main > *:not(#report-panel) { display: none !important; }
+            body.print-report main { padding: 0 !important; max-width: none !important; }
+            body.print-report #report-panel, body.print-report #report-panel * { background: #fff !important; color: #000 !important; box-shadow: none !important; animation: none !important; }
+            body.print-report #report-panel { border: none !important; }
+            body.print-report .rp-controls, body.print-report .panel-header, body.print-report .rp-act { display: none !important; }
+            body.print-report .rp-status-sel { -webkit-appearance: none; appearance: none; border: none !important; background: none !important; padding: 0 !important; font-size: 10px !important; }
+            body.print-report .rp-print-head { display: block; border-bottom: 2px solid #000; padding-bottom: 6px; margin-bottom: 8px; font-size: 15px; font-weight: 800; }
+            body.print-report .rp-print-head small { font-weight: 400; font-size: 11px; margin-inline-start: 8px; }
+            body.print-report .rp-cards { padding: 0 0 8px; gap: 6px; }
+            body.print-report .rp-card { border: 1px solid #999 !important; padding: 6px; }
+            body.print-report .rp-card b { font-size: 1rem; }
+            body.print-report #rp-table { min-width: 0 !important; font-size: 10px; }
+            body.print-report #rp-table td, body.print-report #rp-table th { padding: 3px 6px !important; border-bottom: 1px solid #ccc !important; }
+            body.print-report .rp-group td { background: #eee !important; }
+            body.print-report thead { display: table-header-group; }
+            body.print-report tr { break-inside: avoid; }
+            body.print-report .rp-bar { display: none !important; }
+            body.print-report .rp-card span { white-space: normal; }
+        }
+    </style>
 </head>
 
 <body>
@@ -127,6 +178,60 @@
             </div>
         </div>
 
+        <!-- AVAILABLE STOCK REPORT -->
+        <div class="panel" id="report-panel">
+            <div class="panel-header">
+                <span class="panel-title">📋 Net Used Report — ink consumed per batch (Target − Returned)</span>
+                <div style="display:flex;gap:8px;flex-wrap:wrap">
+                    <button class="btn btn-ghost" onclick="exportReportCSV()">⬇ CSV</button>
+                    <button class="btn btn-primary" onclick="printReport()">🖨 Print</button>
+                </div>
+            </div>
+
+            <div class="rp-print-head">Net Used Report <small id="rp-print-date"></small></div>
+
+            <div class="rp-controls">
+                <input id="rp-search" placeholder="Batch no or formula..." oninput="renderReport()" style="flex:1;min-width:180px">
+                <select id="rp-status" onchange="renderReport()">
+                    <option value="active">All except cancelled</option>
+                    <option value="pending">Pending</option>
+                    <option value="in_production">In Production</option>
+                    <option value="done">Done</option>
+                    <option value="cancelled">Cancelled</option>
+                    <option value="">All statuses</option>
+                </select>
+                <label style="font-size:.78rem;color:var(--text-3);display:flex;align-items:center;gap:6px">From
+                    <input id="rp-from" type="date" onchange="renderReport()"></label>
+                <label style="font-size:.78rem;color:var(--text-3);display:flex;align-items:center;gap:6px">To
+                    <input id="rp-to" type="date" onchange="renderReport()"></label>
+            </div>
+
+            <div class="rp-cards" id="rp-cards"></div>
+
+            <div class="table-wrap">
+                <table id="rp-table">
+                    <thead>
+                        <tr>
+                            <th>Formula / Batch</th>
+                            <th>Status</th>
+                            <th>Date</th>
+                            <th class="num">Target</th>
+                            <th class="num">Reused</th>
+                            <th class="num">Fresh</th>
+                            <th class="num">Returned</th>
+                            <th class="num">Net Used</th>
+                            <th>Returned %</th>
+                            <th class="rp-act"></th>
+                        </tr>
+                    </thead>
+                    <tbody id="rp-body">
+                        <tr class="empty-row"><td colspan="10">Loading...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <div id="rp-note" style="padding:10px 20px 14px;font-size:.78rem;color:var(--text-3)"></div>
+        </div>
+
         <!-- ARCHIVE -->
         <div class="panel">
             <div class="panel-header">
@@ -136,7 +241,7 @@
 
             <div style="padding:16px 20px 0;display:flex;gap:10px;flex-wrap:wrap">
                 <div class="search-bar" style="flex:1;min-width:200px">
-                    <input id="search-input" placeholder="Search by batch no or formula..." oninput="filterBatches()">
+                    <input id="search-input" placeholder="Search by batch no, formula code or name..." oninput="filterBatches()">
                 </div>
                 <select id="filter-status" onchange="filterBatches()" style="min-width:160px">
                     <option value="">All statuses</option>

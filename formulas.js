@@ -558,8 +558,8 @@ function renderStockBadge(formulaId, containerId) {
 
         const isModal = containerId.startsWith("modal-stock-");
         if (isModal) {
-            const netColor = stock.totalNet > 0 ? "var(--green)" : "#ff4d6a";
-            const netIcon = stock.totalNet > 0 ? "OK" : "Empty";
+            const netColor = "var(--accent)";
+            const netIcon = "";
             el.innerHTML = `
                 <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;width:100%">
                     <div style="background:var(--bg2);padding:10px 12px;border-radius:8px;border:1px solid var(--border);text-align:center">
@@ -573,15 +573,13 @@ function renderStockBadge(formulaId, containerId) {
                         <div style="font-size:0.7rem;color:var(--text-3);margin-top:2px">returned KG</div>
                     </div>
                     <div style="background:var(--bg2);padding:10px 12px;border-radius:8px;border:1px solid var(--border);text-align:center">
-                        <div style="font-size:0.68rem;font-weight:700;color:var(--text-3);text-transform:uppercase;margin-bottom:4px">Net Stock</div>
+                        <div style="font-size:0.68rem;font-weight:700;color:var(--text-3);text-transform:uppercase;margin-bottom:4px">Net Used</div>
                         <div style="font-size:1.1rem;font-weight:800;color:${netColor}">${netIcon} ${stock.totalNet.toFixed(2)} KG</div>
-                        <div style="font-size:0.7rem;color:var(--text-3);margin-top:2px">net KG</div>
+                        <div style="font-size:0.7rem;color:var(--text-3);margin-top:2px">Target − Returned</div>
                     </div>
                 </div>`;
         } else {
-            const col = stock.totalNet > 0 ? "var(--green)" : "#ff4d6a";
-            const icon = stock.totalNet > 0 ? "OK" : "Empty";
-            el.innerHTML = `<span style="font-weight:700;font-size:0.85rem;color:${col}">${icon}: ${stock.totalNet.toFixed(2)} KG</span>`
+            el.innerHTML = `<span style="font-weight:700;font-size:0.85rem;color:var(--accent)">Net used: ${stock.totalNet.toFixed(2)} KG</span>`
                 + `<span style="color:var(--text-3);font-size:0.78rem;margin-left:8px">| Returned: ${stock.totalReturned.toFixed(2)} KG | ${stock.count} batches</span>`;
         }
     });
@@ -1259,7 +1257,7 @@ function getSkuAction(batch) {
 
 function getBatchMovementLabel(batch) {
     const returned = numberOr(batch.returned_kg, 0);
-    if (returned > 0) return `Returned / deducted ${returned.toFixed(1)} KG`;
+    if (returned > 0) return `Returned ${returned.toFixed(1)} KG`;
     if (batch.status === "done") return "Production completed";
     if (batch.status === "mixing") return "Mixing in progress";
     if (batch.status === "in_production") return "In production";
@@ -1278,15 +1276,9 @@ function loadTableStockBadges(data) {
                 return;
             }
 
-            if (stock.totalNet <= 0) {
-                el.innerHTML = `
-                    <div style="color:#ff4d6a;font-weight:800">Empty</div>
-                    <div style="font-size:0.7rem;color:var(--text-3);margin-top:2px">Returned ${stock.totalReturned.toFixed(1)} KG</div>`;
-            } else {
-                el.innerHTML = `
-                    <div style="color:var(--green);font-weight:800">${stock.totalNet.toFixed(1)} KG</div>
-                    <div style="font-size:0.7rem;color:var(--text-3);margin-top:2px">Available Stock</div>`;
-            }
+            el.innerHTML = `
+                <div style="color:var(--accent);font-weight:800">${stock.totalNet.toFixed(1)} KG</div>
+                <div style="font-size:0.7rem;color:var(--text-3);margin-top:2px">Net Used · Returned ${stock.totalReturned.toFixed(1)} KG</div>`;
         });
     });
 }
@@ -1323,7 +1315,7 @@ function loadTableBatchInfo(data) {
                     </div>
                     <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px 8px;color:var(--text-3);font-size:0.74rem">
                         <span>${batches.length} batch(es)</span>
-                        <span style="font-family:var(--mono);text-align:right;color:${totalNet > 0 ? "var(--green)" : "#ff4d6a"}">${totalNet.toFixed(1)} KG left</span>
+                        <span style="font-family:var(--mono);text-align:right;color:var(--accent)">${totalNet.toFixed(1)} KG used</span>
                         <span style="font-family:var(--mono);color:var(--accent)">${totalProduced.toFixed(1)} KG prod.</span>
                         <span style="font-family:var(--mono);text-align:right;color:${totalReturned > 0 ? "var(--warn)" : "var(--text-3)"}">${totalReturned.toFixed(1)} KG ret.</span>
                     </div>
@@ -1343,7 +1335,7 @@ async function patchBatch(batchId, body) {
     const res = await fetch(`${SUPABASE_URL}/rest/v1/batches?id=eq.${supabaseValue(batchId)}`, {
         method: "PATCH",
         headers: {
-            ...headers,
+            ...HEADERS,
             "Content-Type": "application/json",
             "Prefer": "return=representation"
         },
@@ -1353,6 +1345,11 @@ async function patchBatch(batchId, body) {
     let data = null;
     try { data = await res.json(); } catch (e) {}
     return { ok: res.ok, data };
+}
+
+async function getFormulaBatchesByCode(code) {
+    const rows = await dbGet("batches", `?formula_code=eq.${encodeURIComponent(String(code))}&select=*&order=created_at.asc`);
+    return Array.isArray(rows) ? rows : [];
 }
 
 async function getFormulaBatchesById(formulaId) {
@@ -1377,7 +1374,7 @@ function closeReturnModal(e) {
     if (modal) modal.style.display = "none";
 }
 async function getBatchById(batchId) {
-    const res = await fetch(`${SUPABASE_URL}/rest/v1/batches?id=eq.${supabaseValue(batchId)}&select=*`, { headers });
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/batches?id=eq.${supabaseValue(batchId)}&select=*`, { headers: HEADERS });
     const data = await res.json();
     return Array.isArray(data) && data.length ? data[0] : null;
 }
@@ -1429,6 +1426,9 @@ async function renderFormulaBatchList(formulaCode, containerId, detailsId) {
 
         const availableKg = totalProduced - totalReturned;
 
+        const fm = (typeof allFormulas !== "undefined" ? allFormulas : []).find(x => String(x.code).trim() === String(formulaCode).trim());
+        const fmName = fm ? fm.name : "";
+
         let html = `
             <div class="batch-summary-grid">
                 <div class="summary-card">
@@ -1445,7 +1445,7 @@ async function renderFormulaBatchList(formulaCode, containerId, detailsId) {
                 </div>
                 <div class="summary-card">
                     <div class="summary-value">${availableKg.toFixed(1)}</div>
-                    <div class="summary-label">Available KG</div>
+                    <div class="summary-label">Net Used KG</div>
                 </div>
             </div>
         `;
@@ -1474,10 +1474,13 @@ async function renderFormulaBatchList(formulaCode, containerId, detailsId) {
         border:1px solid var(--border);
         background:var(--surface2)
     "
-    onclick="viewBatchFromFormula(${jsString(batch.id)}, ${jsString(detailsId)})">
+    onclick="viewBatchFromFormula('${batch.id}', '${detailsId}')">
 
     <div style="font-weight:800;color:var(--accent)">
         ${htmlEscape(batch.batch_no || batch.id)}
+    </div>
+    <div style="font-size:0.8rem;color:var(--text-2)">
+        Code: <b>${htmlEscape(batch.formula_code || formulaCode)}</b>${fmName ? " — " + htmlEscape(fmName) : ""}
     </div>
     <div style="font-size:0.82rem;color:var(--text-2)">
         Produced: ${target.toFixed(1)} KG
@@ -1485,8 +1488,8 @@ async function renderFormulaBatchList(formulaCode, containerId, detailsId) {
     <div style="font-size:0.82rem;color:var(--warn)">
         Returned: ${returned.toFixed(1)} KG
     </div>
-    <div style="font-size:0.82rem;color:${net > 0 ? "var(--green)" : "#ff4d6a"}">
-        Available: ${net.toFixed(1)} KG
+    <div style="font-size:0.82rem;color:var(--accent)">
+        Net Used: ${net.toFixed(1)} KG
     </div>
     <div style="font-size:0.75rem;font-weight:700;color:${statusColor}">
         ${htmlEscape(batch.status || "No Status")}
@@ -1549,12 +1552,12 @@ async function viewBatchFromFormula(batchId, detailsId) {
                         <div style="font-family:var(--mono);font-weight:900;color:var(--accent);margin-top:4px">${target.toFixed(2)} KG</div>
                     </div>
                     <div style="padding:10px;border:1px solid var(--border);border-radius:8px;background:rgba(255,255,255,0.03);text-align:center">
-                        <div style="font-size:0.7rem;color:var(--text-3);font-weight:700;text-transform:uppercase">Deducted / Returned</div>
+                        <div style="font-size:0.7rem;color:var(--text-3);font-weight:700;text-transform:uppercase">Returned</div>
                         <div style="font-family:var(--mono);font-weight:900;color:var(--warn);margin-top:4px">${returned.toFixed(2)} KG</div>
                     </div>
                     <div style="padding:10px;border:1px solid var(--border);border-radius:8px;background:rgba(255,255,255,0.03);text-align:center">
-                        <div style="font-size:0.7rem;color:var(--text-3);font-weight:700;text-transform:uppercase">Available</div>
-                        <div style="font-family:var(--mono);font-weight:900;color:${net > 0 ? "var(--green)" : "#ff4d6a"};margin-top:4px">${net.toFixed(2)} KG</div>
+                        <div style="font-size:0.7rem;color:var(--text-3);font-weight:700;text-transform:uppercase">Net Used</div>
+                        <div style="font-family:var(--mono);font-weight:900;color:var(--accent);margin-top:4px">${net.toFixed(2)} KG</div>
                     </div>
                 </div>
                 <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:0.82rem;color:var(--text-2);margin-bottom:12px">
@@ -1568,7 +1571,7 @@ async function viewBatchFromFormula(batchId, detailsId) {
                 ${batch.notes ? `<div style="font-size:0.82rem;color:var(--text-2);padding:10px;border-radius:8px;background:rgba(255,255,255,0.03);border:1px solid var(--border);margin-bottom:12px">${htmlEscape(batch.notes)}</div>` : ""}
                 <div style="display:flex;gap:8px;flex-wrap:wrap">
                     <button class="btn btn-ghost" style="font-size:0.82rem;padding:6px 12px" onclick="window.location.href='batches.html?batch=${encodeURIComponent(batch.batch_no || batch.id)}'">Open in Batches Page</button>
-                    <button class="btn btn-ghost" style="font-size:0.82rem;padding:6px 12px;color:var(--warn);border-color:var(--warn)" onclick="deductFormulaStockByBatch(${jsString(batch.id)}, ${jsString(detailsId)})">Deduct From This Batch</button>
+                    <button class="btn btn-ghost" style="font-size:0.82rem;padding:6px 12px;color:var(--warn);border-color:var(--warn)" onclick="convertFromLeftover('${batch.formula_id}', '${batch.id}')">♻ Use leftover for new order</button>
                 </div>
             </div>`;
     } catch (err) {
@@ -1577,116 +1580,118 @@ async function viewBatchFromFormula(batchId, detailsId) {
     }
 }
 
-async function deductFormulaStockByBatch(batchId, detailsId) {
-    const batch = await getBatchById(batchId);
-    if (!batch) {
-        showToast("Batch not found", "error");
-        return;
-    }
-
-    const target = parseFloat(batch.target_kg || 0);
-    const returned = parseFloat(batch.returned_kg || 0);
-    const available = Math.max(0, target - returned);
-    if (available <= 0) {
-        showToast("This batch has no available stock", "warn");
-        return;
-    }
-
-    const input = prompt(`Deduct from batch ${batch.batch_no || batch.id}\n\nAvailable: ${available.toFixed(2)} KG\nEnter quantity:`, available.toFixed(2));
-    if (!input) return;
-
-    const deductKg = parseFloat(input);
-    if (!Number.isFinite(deductKg) || deductKg <= 0) {
-        showToast("Invalid KG value", "warn");
-        return;
-    }
-    if (deductKg > available + 0.0001) {
-        showToast(`Not enough stock. Available: ${available.toFixed(2)} KG`, "warn");
-        return;
-    }
-
-    const newReturned = returned + deductKg;
-    const result = await patchBatch(batch.id, {
-        returned_kg: Number(newReturned.toFixed(3)),
-        status: newReturned >= target - 0.0001 ? "done" : batch.status
-    });
-
-    if (!result.ok) {
-        showToast("Batch update failed", "error");
-        console.error(result.data);
-        return;
-    }
-
-    showToast(`Deducted ${deductKg.toFixed(2)} KG from batch`, "success");
-    await viewBatchFromFormula(batch.id, detailsId);
-    await loadFormulas();
+// ── CONVERT TO PRODUCTION FROM LEFTOVER ───────────────────────
+// Leftover of a batch = its Returned KG. When moved to a new order, the old batch's Returned drops by that amount.
+// New batch = reused (leftover) + fresh ink (Target − reused).
+async function getLeftoverBatches(formulaId) {
+    const all = await dbGet("batches", "?select=*&order=created_at.asc");
+    const list = Array.isArray(all) ? all : [];
+    const taken = {};
+    list.forEach(b => { if (b.source_batch_id) taken[b.source_batch_id] = (taken[b.source_batch_id] || 0) + Number(b.reused_kg || 0); });
+    return list
+        .filter(b => b.status !== "cancelled")
+        .map(b => ({ ...b, leftover: Math.max(0, Number(b.returned_kg || 0)) }))
+        .filter(b => b.leftover > 0.0001)
+        // same formula first, then any other (similar ink may sit in another formula's batch)
+        .sort((x, y) => (String(y.formula_id) === String(formulaId)) - (String(x.formula_id) === String(formulaId)));
 }
 
-async function deductFormulaStock(formulaId) {
-    const f = allFormulas.find(x => x.id === formulaId);
+let _lo = null;
+
+async function convertFromLeftover(id, srcId) {
+    const f = allFormulas.find(x => String(x.id) === String(id));
     if (!f) return;
-
-    const stock = await getFormulaStock(formulaId);
-    if (!stock || stock.totalNet <= 0) {
-        showToast("No available stock for this formula", "warn");
-        return;
+    let batches = await getLeftoverBatches(f.id);
+    if (srcId != null) {
+        batches = batches.filter(b => String(b.id) === String(srcId));
+        if (!batches.length) { showToast("This batch has no leftover — record its Returned KG first", "warn"); return; }
     }
+    if (!batches.length) { showToast("No leftover ink found in any batch (record Returned KG on the old batch first)", "warn"); return; }
+    _lo = { f, batches };
 
-    const input = prompt(
-        `Deduct stock from "${f.code} - ${f.name}"\n\nAvailable: ${stock.totalNet.toFixed(2)} KG\nEnter quantity to deduct:`,
-        stock.totalNet.toFixed(2)
-    );
-    if (!input) return;
+    document.getElementById("lo-modal")?.remove();
+    const m = document.createElement("div");
+    m.id = "lo-modal"; m.className = "modal-overlay open";
+    m.innerHTML = `<div class="modal" style="max-width:520px">
+        <div class="modal-header"><span class="modal-title">Production from leftover — ${htmlEscape(f.code)}</span>
+        <button class="modal-close" onclick="document.getElementById('lo-modal').remove()">✕</button></div>
+        <div style="padding:20px;display:grid;gap:12px">
+            <div class="form-group"><label>New order name * <span style="font-weight:400;color:var(--text-3)">(serial no. is added automatically)</span></label><input id="lo-name" autocomplete="off" placeholder="e.g. ORDER-1234"></div>
+            <div class="form-group"><label>Target KG *</label><input id="lo-target" type="number" min="0" step="0.1" value="${Number(f.drum_kg) || ""}" oninput="loCalc()"></div>
+            <div class="form-group"><label>Leftover from</label>
+                <select id="lo-src" onchange="loCalc()">${batches.map(b =>
+                    `<option value="${b.id}">${htmlEscape(b.batch_no)} (${htmlEscape(b.formula_code || "-")}) — leftover ${b.leftover.toFixed(2)} KG</option>`).join("")}</select></div>
+            <div class="form-group"><label>Leftover used KG</label><input id="lo-reuse" type="number" min="0" step="0.1" oninput="loCalc(true)"></div>
+            <div id="lo-err" style="display:none;color:#b00020;background:#fdecea;border:1px solid #f5c2c0;border-radius:8px;padding:10px;font-size:.82rem;white-space:pre-wrap"></div>
+            <div id="lo-sum" style="font-size:.85rem;padding:10px;border-radius:8px;border:1px solid var(--border)"></div>
+            <div class="btn-row"><button class="btn btn-primary" onclick="saveLeftoverBatch()">💾 Create batch</button>
+            <button class="btn btn-ghost" onclick="document.getElementById('lo-modal').remove()">Cancel</button></div>
+        </div></div>`;
+    document.body.appendChild(m);
+    loCalc();
+}
 
-    const deductKg = parseFloat(input);
-    if (!Number.isFinite(deductKg) || deductKg <= 0) {
-        showToast("Invalid KG value", "warn");
-        return;
-    }
-    if (deductKg > stock.totalNet + 0.0001) {
-        showToast(`Not enough stock. Available: ${stock.totalNet.toFixed(2)} KG`, "warn");
-        return;
-    }
+function loCalc(manual) {
+    if (!_lo) return;
+    const target = parseFloat(document.getElementById("lo-target").value) || 0;
+    const src = _lo.batches.find(b => String(b.id) === document.getElementById("lo-src").value);
+    const reuseEl = document.getElementById("lo-reuse");
+    const max = src ? Math.min(src.leftover, target) : 0;
+    if (!manual) reuseEl.value = max ? max.toFixed(2) : "";
+    const reuse = Math.min(parseFloat(reuseEl.value) || 0, max);
+    const fresh = Math.max(0, target - reuse), f = _lo.f, drum = Number(f.drum_kg) || 0;
+    const comps = drum > 0 ? COLORS.filter(c => f[c] > 0).map(c =>
+        `<div style="display:flex;justify-content:space-between"><span>${COLOR_LABELS[c]}</span><b style="font-family:var(--mono)">${(f[c] * fresh / drum).toFixed(3)} KG</b></div>`).join("") : "";
+    const left = src ? src.leftover - reuse : 0;
+    document.getElementById("lo-sum").innerHTML =
+        `<div>Leftover used: <b>${reuse.toFixed(2)} KG</b> · Fresh ink to mix: <b style="color:var(--accent)">${fresh.toFixed(2)} KG</b></div>
+         <div style="color:var(--text-3);margin:4px 0 8px">${src ? (left > 0.0001 ? `Old batch will be closed (Done) — ${left.toFixed(2)} KG not used here` : "Old batch will be closed (Done)") : ""}</div>${comps}`;
+}
 
-    if (!confirm(`Deduct ${deductKg.toFixed(2)} KG from ${f.code}?`)) return;
+function loErr(msg) {
+    const e = document.getElementById("lo-err");
+    if (e) { e.textContent = msg; e.style.display = msg ? "block" : "none"; }
+}
 
-    const batches = await getFormulaBatchesByCode(f.id);
-    let remaining = deductKg;
-    let updatedCount = 0;
+async function saveLeftoverBatch() {
+  try {
+    loErr("");
+    const { f, batches } = _lo;
+    const order = document.getElementById("lo-name").value.trim();
+    const target = parseFloat(document.getElementById("lo-target").value) || 0;
+    const src = batches.find(b => String(b.id) === document.getElementById("lo-src").value);
+    const reuse = Math.min(parseFloat(document.getElementById("lo-reuse").value) || 0, src ? src.leftover : 0, target);
+    if (!order) { showToast("Enter the new order name", "warn"); return; }
+    if (target <= 0) { showToast("Enter Target KG", "warn"); return; }
+    if (reuse <= 0) { showToast("Leftover used must be above 0", "warn"); return; }
 
-    for (const batch of batches) {
-        if (remaining <= 0.0001) break;
-
-        const target = parseFloat(batch.target_kg || 0);
-        const returned = parseFloat(batch.returned_kg || 0);
-        const available = Math.max(0, target - returned);
-        if (available <= 0) continue;
-
-        const used = Math.min(available, remaining);
-        const newReturned = returned + used;
-        const newStatus = newReturned >= target - 0.0001 ? "done" : batch.status;
-        const result = await patchBatch(batch.id, {
-            returned_kg: Number(newReturned.toFixed(3)),
-            status: newStatus
+    const rows = await dbGet("batches", "?select=batch_no");
+    const used = new Set((Array.isArray(rows) ? rows : []).map(x => String(x.batch_no).trim().toLowerCase()));
+    let n = 1, name, res;
+    for (let attempt = 0; attempt < 25; attempt++) {
+        do { name = `${order}-${String(n++).padStart(3, "0")}`; } while (used.has(name.toLowerCase()));
+        res = await dbPost("batches", {
+            batch_no: name, formula_id: f.id, formula_code: f.code,
+            target_kg: target, returned_kg: 0, status: "in_production",
+            source_batch_id: src.id, reused_kg: Number(reuse.toFixed(3)),
+            notes: `From leftover of ${src.batch_no}: ${reuse.toFixed(2)} KG reused + ${(target - reuse).toFixed(2)} KG fresh`,
+            qr_code: name, barcode: name
         });
-
-        if (!result.ok) {
-            showToast("Stock deduction failed", "error");
-            console.error(result.data);
-            return;
-        }
-
-        remaining -= used;
-        updatedCount++;
-    }
-
-    if (remaining > 0.0001) {
-        showToast("Could not deduct the full quantity", "error");
+        if (res.ok) break;
+        if (res.data?.code === "23505") { used.add(name.toLowerCase()); continue; }
+        loErr("Create failed (" + (res.data?.code || "?") + "): " + (res.data?.message || JSON.stringify(res.data)) + (/source_batch_id|reused_kg/.test(res.data?.message || "") ? "\n→ run add-leftover-columns.sql in Supabase" : ""));
         return;
     }
+    if (!res.ok) { loErr("Could not find a free batch number. Last name tried: " + name + "\nExisting names loaded: " + used.size); return; }
+    // the reused ink leaves the old batch: its Returned drops by that amount (0 when fully moved)
+    const closed = await patchBatch(src.id, { status: "done", returned_kg: Number(Math.max(0, src.leftover - reuse).toFixed(3)) });
+    if (!closed.ok) { loErr("Batch " + name + " was created, but closing the old batch failed: " + JSON.stringify(closed.data)); return; }
 
-    showToast(`Deducted ${deductKg.toFixed(2)} KG from ${updatedCount} batch(es)`, "success");
-    await loadFormulas();
+    document.getElementById("lo-modal")?.remove();
+    showToast(`Batch ${name} created — ${reuse.toFixed(2)} KG reused, ${(target - reuse).toFixed(2)} KG fresh`, "success");
+    closeModal();
+    setTimeout(() => { window.location.href = `batches.html?formula=${encodeURIComponent(f.code)}`; }, 1200);
+  } catch (err) { console.error(err); loErr("Error: " + (err && err.message ? err.message : err)); }
 }
 
 function filterFormulas() {
@@ -1776,6 +1781,7 @@ function viewFormula(id) {
         <div class="btn-row">
            <button class="btn btn-primary" onclick="exportFormulaPDF(${id})">Export PDF</button>
             <button class="btn btn-ghost" style="color:var(--green);border-color:var(--green)" onclick="convertToProduction(${id})">Convert to Production</button>
+            <button class="btn btn-ghost" style="color:var(--warn);border-color:var(--warn)" onclick="convertFromLeftover(${id})">♻ From Leftover</button>
             <button class="btn btn-ghost" onclick="closeModal()">Close</button>
         </div>`;
 
