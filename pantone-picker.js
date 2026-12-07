@@ -77,8 +77,23 @@
     function loadArchive() {
         if (cache.rows && Date.now() - cache.t < 30000) return Promise.resolve(cache.rows);
         if (typeof dbGet !== 'function') return Promise.resolve(null);
-        return Promise.resolve(dbGet('formulas', '?select=*')).then(function (r) {
-            cache = { t: Date.now(), rows: Array.isArray(r) ? r : [] }; return cache.rows;
+        // every formula is matched; the ones with no quantity (sum of Returned KG over their batches = 0) only get a warning flag
+        return Promise.all([
+            Promise.resolve(dbGet('formulas', '?select=*')),
+            Promise.resolve(dbGet('batches', '?select=formula_id,formula_code,returned_kg,status')).catch(function () { return null; })
+        ]).then(function (res) {
+            var rows = Array.isArray(res[0]) ? res[0] : [], b = res[1];
+            if (Array.isArray(b)) {
+                var byId = {}, byCode = {};
+                b.forEach(function (x) {
+                    if (x.status === 'cancelled') return;
+                    var q = Number(x.returned_kg) || 0;
+                    if (x.formula_id != null) byId[x.formula_id] = (byId[x.formula_id] || 0) + q;
+                    var c = String(x.formula_code || '').trim(); if (c) byCode[c] = (byCode[c] || 0) + q;
+                });
+                rows.forEach(function (r) { r.__noqty = !((byId[r.id] || byCode[String(r.code || '').trim()] || 0) > 0.0001); });
+            }
+            cache = { t: Date.now(), rows: rows }; return cache.rows;
         }).catch(function () { return null; });
     }
     function labOf(r) {
@@ -93,15 +108,27 @@
     var COMP = [['cyan', 'Cyan'], ['magenta', 'Magenta'], ['yellow', 'Yellow'], ['black', 'Black'], ['white', 'White'], ['reflex_blue', 'Reflex Blue'],
     ['violet', 'Violet'], ['green', 'Green'], ['silver', 'Silver'], ['gold', 'Gold'], ['varnish', 'Varnish'], ['transparent_base', 'Transparent Base'],
     ['fluor_pink', 'Fluor Pink'], ['fluor_yellow', 'Orange'], ['rubine_red', 'Warm Red']];
-    function compsOf(r) {                    // flat columns first, then a JSON "components" column
-        var out = [];
-        COMP.forEach(function (c) { var v = num(r[c[0]]); if (v > 0) out.push([c[1], v]); });
-        if (!out.length && r.components) {
-            var cs = r.components;
+    var nk = function (k) { return String(k).toLowerCase().replace(/[^a-z0-9]/g, ''); };
+    var COMPMAP = {}; COMP.forEach(function (c) { COMPMAP[nk(c[0])] = c[1]; });
+    var NOT_COMP = /^(id|drum|lab|created|updated|date|batch|returned|target|total|used|min|max|threshold|version|tech|user|price|cost|status|formula(id|code)?$|code$|name$|notes?$|pantone)/i;
+    var pretty = function (k) { return String(k).replace(/_/g, ' ').replace(/\b\w/g, function (m) { return m.toUpperCase(); }); };
+    function compsOf(r) {                    // recipe = the ink components saved with the formula
+        var out = [], seen = {};
+        var add = function (label, v) { v = num(v); if (v > 0 && !seen[label]) { seen[label] = 1; out.push([label, v]); } };
+        // 1) known ink columns, tolerant to names like cyan / cyan_kg / Cyan_Qty
+        Object.keys(r).forEach(function (k) {
+            var n = nk(k).replace(/(kg|gram|grams|g|qty|amount|weight)$/, '').replace(/^(comp|ink|f)/, function (m, x) { return COMPMAP[nk(k).replace(/(kg|gram|grams|g|qty|amount|weight)$/, '')] ? m : ''; });
+            if (COMPMAP[n]) add(COMPMAP[n], r[k]);
+        });
+        // 2) a JSON / object / array "components" column
+        if (!out.length) {
+            var cs = r.components || r.recipe || r.ingredients;
             if (typeof cs === 'string') { try { cs = JSON.parse(cs); } catch (e) { cs = null; } }
-            if (Array.isArray(cs)) cs.forEach(function (x) { var n = x.name || x.material || x.component, v = num(x.kg != null ? x.kg : x.amount != null ? x.amount : x.qty); if (n && v > 0) out.push([n, v]); });
-            else if (cs && typeof cs === 'object') Object.keys(cs).forEach(function (k) { var v = num(cs[k]); if (v > 0) out.push([(COMP.filter(function (c) { return c[0] === k; })[0] || [0, k])[1], v]); });
+            if (Array.isArray(cs)) cs.forEach(function (x) { var n = x && (x.name || x.material || x.component || x.ink), v = x && (x.kg != null ? x.kg : x.amount != null ? x.amount : x.qty != null ? x.qty : x.value); if (n) add(COMPMAP[nk(n)] || n, v); });
+            else if (cs && typeof cs === 'object') Object.keys(cs).forEach(function (k) { add(COMPMAP[nk(k)] || pretty(k), cs[k]); });
         }
+        // 3) last resort: any other positive numeric column that is not an id / drum / Lab / date ...
+        if (!out.length) Object.keys(r).forEach(function (k) { if (!NOT_COMP.test(k) && typeof r[k] !== 'object' && !isNaN(num(r[k])) && !/^\d{4}-/.test(String(r[k]))) add(pretty(k), r[k]); });
         return out;
     }
     var kg = function (v) { return (Math.round(v * 1000) / 1000).toString(); };
@@ -205,7 +232,7 @@
                 var same = !!np && (np === pn || np + 'c' === pn);
                 return { r: r, same: same, p: p, hex: hasLab ? lab2hex(lab[0], lab[1], lab[2]) : '', d: hasLab ? de00(c[2], c[3], c[4], lab[0], lab[1], lab[2]) : NaN };
             }).filter(function (s) { return s.same || !isNaN(s.d); });
-            var label = function (s) { return '<b>' + esc(s.r.code || s.r.formula_code) + '</b> — ' + esc(s.r.name || s.r.formula_name); };
+            var label = function (s) { return '<b>' + esc(s.r.code || s.r.formula_code) + '</b> — ' + esc(s.r.name || s.r.formula_name) + (s.r.__noqty ? ' ⚠️ QUANTITY 0' : ''); };
             // only formulas within MAX_DE are matches (a same-number formula with no Lab saved can't be measured, so it stays)
             var ok = scored.filter(function (s) { return isNaN(s.d) ? s.same : s.d <= MAX_DE; })
                 .sort(function (x, y) {
@@ -234,12 +261,12 @@
         var r = s.r, comps = compsOf(r), drum = drumOf(r), de = s.d;
         return '<div class="pl-res' + (best ? ' best' : '') + '"><div class="pl-sws"><span class="pp-sw" title="Pantone" style="background:#' + c[1] + '"></span>' +
             (s.hex ? '<span class="pp-sw" title="Formula (from its Lab)" style="background:#' + s.hex + '"></span>' : '') + '</div><div class="pl-main">' +
-            '<div><span class="pl-code">' + esc(r.code || r.formula_code) + '</span>' + (best ? '<span class="pl-tag">CLOSEST</span>' : '') + (s.same ? '<span class="pl-tag">SAME PANTONE NO.</span>' : '') + '</div>' +
+            '<div><span class="pl-code">' + esc(r.code || r.formula_code) + '</span>' + (best ? '<span class="pl-tag">CLOSEST</span>' : '') + (s.same ? '<span class="pl-tag">SAME PANTONE NO.</span>' : '') + (r.__noqty ? '<span class="pl-tag" style="background:#fff4e0;color:#b45309;border-color:#f5c26b">⚠️ QUANTITY 0</span>' : '') + '</div>' +
             '<div style="font-weight:600">' + esc(r.name || r.formula_name) + '</div>' +
             '<div class="pl-meta">' + (s.p ? 'Pantone ' + esc(s.p) + ' · ' : '') + (isNaN(drum) ? '' : 'Drum ' + kg(drum) + ' KG · ') +
             (isNaN(de) ? 'no Lab saved' : '<span class="pp-de" style="color:var(--' + tone(de) + ')">ΔE ' + de.toFixed(1) + '</span> · ' + verdict(de)) + '</div>' +
             (comps.length ? '<div class="pl-chips">' + comps.map(function (x) { return '<span class="pl-chip">' + esc(x[0]) + ' <b>' + kg(x[1]) + '</b></span>'; }).join('') + '</div>' +
-                '<div class="pl-meta" style="margin-top:4px">KG per drum' + (isNaN(drum) ? '' : ' (' + kg(drum) + ' KG)') + '</div>' : '<div class="pl-meta">No components saved.</div>') +
+                '<div class="pl-meta" style="margin-top:4px">Recipe' + (isNaN(drum) ? '' : ' — per ' + kg(drum) + ' KG drum') + '</div>' : '<div class="pl-meta">No components saved.</div>') +
             (r.notes ? '<div class="pl-meta">📝 ' + esc(r.notes) + '</div>' : '') + '</div></div>';
     }
     var plSuggest = suggest(plIn, function (c) { plIn.value = c[0]; runLookup(c); });

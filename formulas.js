@@ -77,6 +77,32 @@ const INK_STRENGTH = COLOR_WEIGHT;
 const MAX_ACCEPTABLE_DELTA_E = 3;
 
 let allFormulas = [];
+
+// ── QUANTITY IN ARCHIVE ───────────────────────────────────────
+// Quantity of a formula = sum of Returned KG over its batches (ink physically left).
+// A formula with no quantity is NOT hidden or excluded; it only triggers a warning next to the match.
+let qtyById = {}, qtyByCode = {}, qtyReady = false, showNoQty = false;
+function buildQty(batches) {
+    qtyById = {}; qtyByCode = {}; qtyReady = Array.isArray(batches);
+    if (!qtyReady) return;
+    const add = (map, k, b) => {
+        const q = map[k] || (map[k] = { count: 0, returned: 0, pending: 0 });
+        q.count++; q.returned += Number(b.returned_kg || 0); if (b.status === "pending") q.pending++;
+    };
+    batches.forEach(b => {
+        if (b.status === "cancelled") return;
+        if (b.formula_id != null) add(qtyById, b.formula_id, b);
+        const c = String(b.formula_code || "").trim(); if (c) add(qtyByCode, c, b);
+    });
+}
+const qtyOf = f => qtyById[f.id] || qtyByCode[String(f.code || "").trim()] || null;
+const hasQty = f => !qtyReady || ((qtyOf(f) || {}).returned || 0) > 0.0001;
+// archive table: hide only formulas that were produced, have nothing left and no pending batch waiting
+// NOTE: nothing is hidden or excluded any more. A formula with quantity 0 still matches; it only raises an alarm.
+const archiveVisible = () => true;
+const matchPool = () => allFormulas;
+
+function ensureNoQtyToggle() { document.getElementById("noqty-toggle")?.remove(); }
 let formOpen = false;
 let matchTimer = null;
 let matchMode = "ratio";
@@ -496,6 +522,33 @@ function setMatchMode(mode) {
     runMatch();
 }
 
+// ALARM only (nothing is hidden): tells the user when a matching formula has quantity 0 (Returned = 0)
+function zeroQtyHits(newF, mode) {
+    const empty = allFormulas.filter(ex => !hasQty(ex) && ex.code !== newF.code);
+    const hits = new Map();
+    const hasInk = COLORS.some(c => newF[c] > 0);
+    if (mode !== "deltae" && hasInk) empty.forEach(ex => {
+        const r = calcRatioDetail(newF, ex);
+        if (r.de <= MAX_MATCH_DELTA_E) hits.set(ex.code, { f: ex, de: r.de });
+    });
+    const L = parseFloat(document.getElementById("f-lab_l")?.value), A = parseFloat(document.getElementById("f-lab_a")?.value), B = parseFloat(document.getElementById("f-lab_b")?.value);
+    if (mode !== "ratio" && [L, A, B].every(Number.isFinite)) empty.forEach(ex => {
+        if (ex.lab_l === null || ex.lab_l === undefined) return;
+        const de = deltaE2000(L, A, B, ex.lab_l, ex.lab_a, ex.lab_b);
+        if (de <= MAX_ACCEPTABLE_DELTA_E && (!hits.has(ex.code) || de < hits.get(ex.code).de)) hits.set(ex.code, { f: ex, de });
+    });
+    return [...hits.values()].sort((x, y) => x.de - y.de);
+}
+
+function showZeroQtyAlarm(newF, box, mode) {
+    box.querySelectorAll(".qty0-alarm").forEach(e => e.remove());
+    if (!box || box.style.display === "none") return;
+    const hits = zeroQtyHits(newF, mode).slice(0, 3);
+    if (!hits.length) return;
+    const list = hits.map(h => `<div><b>${htmlEscape(h.f.code)}</b> — ${htmlEscape(h.f.name)} (ΔE ${Number(h.de).toFixed(1)})</div>`).join("");
+    box.insertAdjacentHTML("afterbegin", `<div class="qty0-alarm" style="padding:12px 14px;margin-bottom:10px;border:1.5px solid var(--warn);border-radius:10px;background:rgba(255,170,0,.1);font-size:.85rem;color:var(--text)">⚠️ <b>ALARM — matched formula has quantity 0</b> (Returned = 0, nothing left in archive).${list}</div>`);
+}
+
 function runMatch() {
     const box = document.getElementById("match-box");
     if (!box) return;
@@ -504,9 +557,11 @@ function runMatch() {
 
     if (matchMode === "ratio") {
         runRatioMatch(currentInputFormula, box);
+        showZeroQtyAlarm(currentInputFormula, box, "ratio");
     }
     if (matchMode === "deltae") {
         runDeltaEMatch(currentInputFormula, box);
+        showZeroQtyAlarm(currentInputFormula, box, "deltae");
     }
 }
 
@@ -595,7 +650,7 @@ function runRatioMatch(newF, box) {
     const hasInk = COLORS.some(c => newF[c] > 0);
     if (!hasInk || !allFormulas.length) { box.style.display = "none"; return null; }
 
-    const results = allFormulas
+    const results = matchPool()
         .filter(ex => ex.code !== newF.code)
         .map(ex => Object.assign({ f: ex }, calcRatioDetail(newF, ex)))
         .filter(r => r.de <= MAX_MATCH_DELTA_E)
@@ -746,7 +801,7 @@ function runDeltaEMatch(newF, box) {
         return null;
     }
 
-    const results = allFormulas
+    const results = matchPool()
         .filter(ex => ex.code !== currentCode && ex.lab_l !== null)
         .map(ex => {
             const calculatedDE = parseFloat(deltaE2000(inputL, inputA, inputB, ex.lab_l, ex.lab_a, ex.lab_b).toFixed(2));
@@ -1091,18 +1146,11 @@ async function saveFormula() {
     const btn = document.getElementById("save-btn");
     btn.disabled = true;
     btn.textContent = "Saving...";
-    const duplicatePantone = allFormulas.find(x =>
-        (x.pantone || "").toUpperCase() ===
-        (f.pantone || "").toUpperCase()
-    );
-    if (duplicatePantone) {
-        alert(
-            `Pantone ${f.pantone} already exists:\n` +
-            duplicatePantone.code
-        );
-        viewFormula(duplicatePantone.id);
-        return;
-    }
+    // empty Pantone must be stored as NULL (an empty string "" collides with the unique index on pantone)
+    if (!(f.pantone || "").trim()) f.pantone = null;
+    const duplicatePantone = f.pantone && allFormulas.find(x => (x.pantone || "").toUpperCase() === f.pantone.toUpperCase());
+    if (duplicatePantone) showToast(`Note: Pantone ${f.pantone} is also used by ${duplicatePantone.code}`, "warn");
+
     const result = await dbPost("formulas", f);
 
     btn.disabled = false;
@@ -1130,7 +1178,10 @@ async function saveFormula() {
         toggleForm();
         loadFormulas();
     } else {
-        showToast("Error: " + (result.data?.message || "Unknown"), "error");
+        const msg = result.data?.message || "Unknown";
+        showToast(/pantone_unique/.test(msg)
+            ? "Database blocks a repeated Pantone number — run drop-pantone-unique.sql in Supabase to allow it"
+            : "Error: " + msg, "error");
     }
 }
 
@@ -1148,7 +1199,9 @@ async function loadFormulas() {
 
     const batches = await dbGet("batches");
 
-    renderTable(data, batches);
+    buildQty(batches);
+    renderTable(data.filter(archiveVisible));
+    ensureNoQtyToggle(data.filter(f => !archiveVisible(f)).length);
     updateStats(data);
     loadTableStockBadges(data);
 }
@@ -1684,6 +1737,13 @@ async function saveLeftoverBatch() {
     }
     if (!res.ok) { loErr("Could not find a free batch number. Last name tried: " + name + "\nExisting names loaded: " + used.size); return; }
     // the reused ink leaves the old batch: its Returned drops by that amount (0 when fully moved)
+    // drop the empty auto-created pending placeholder of this formula so only one new batch remains
+    try {
+        const pend = await dbGet("batches", `?formula_id=eq.${f.id}&status=eq.pending&select=id,returned_kg,source_batch_id,notes`);
+        for (const b of (Array.isArray(pend) ? pend : [])) {
+            if (!(Number(b.returned_kg) > 0) && !b.source_batch_id && String(b.notes || "").startsWith("Auto from formula")) await dbDelete("batches", b.id);
+        }
+    } catch (e) { console.error(e); }
     const closed = await patchBatch(src.id, { status: "done", returned_kg: Number(Math.max(0, src.leftover - reuse).toFixed(3)) });
     if (!closed.ok) { loErr("Batch " + name + " was created, but closing the old batch failed: " + JSON.stringify(closed.data)); return; }
 
@@ -1696,10 +1756,11 @@ async function saveLeftoverBatch() {
 
 function filterFormulas() {
     const q = (document.getElementById("search-input")?.value || "").toLowerCase();
-    const filtered = allFormulas.filter(f =>
+    const filtered = allFormulas.filter(f => archiveVisible(f) && (
         String(f.code || "").toLowerCase().includes(q) ||
         String(f.name || "").toLowerCase().includes(q)
-    );
+    ));
+    ensureNoQtyToggle(allFormulas.filter(f => !archiveVisible(f)).length);
     renderTable(filtered);
 }
 
@@ -2111,6 +2172,21 @@ async function convertToProduction(id) {
         return;
     }
 
+    // a pending batch already exists (auto-created when the formula was saved): promote it, don't make a second copy
+    const pend = await dbGet("batches", `?formula_id=eq.${f.id}&status=eq.pending&order=created_at.asc&select=*`);
+    const pending = Array.isArray(pend) ? pend.find(b => !(Number(b.returned_kg) > 0) && !b.source_batch_id) : null;
+    if (pending) {
+        const up = await patchBatch(pending.id, { target_kg: targetKg, status: "in_production", notes: `Production run for: ${f.name}` });
+        if (up.ok) {
+            showToast(`Batch ${pending.batch_no} is now In Production`, "success");
+            closeModal();
+            setTimeout(() => { window.location.href = `batches.html?formula=${encodeURIComponent(f.code)}`; }, 1000);
+        } else {
+            showToast("Error: " + (up.data?.message || "Unknown"), "error");
+        }
+        return;
+    }
+
     const now = new Date();
     const dateStr = now.getFullYear().toString()
         + String(now.getMonth() + 1).padStart(2, "0")
@@ -2302,6 +2378,7 @@ function runAIEngine(newF) {
     const box = document.getElementById("match-box");
     const ratioResult = runRatioMatch(newF, box);
     runDeltaEMatch(newF, box);
+    showZeroQtyAlarm(newF, box, "both");
 
     const best = ratioResult?.best || null;
     if (best) {
