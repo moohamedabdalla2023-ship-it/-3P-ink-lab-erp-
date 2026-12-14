@@ -575,7 +575,17 @@
 .foc-day th, .foc-day td { padding: 5px 6px; font-size: 0.74rem; white-space: nowrap; }
 .foc-day tbody th { position: sticky; inset-inline-start: 0; background: var(--bg2); z-index: 1; }
 
-    </style>
+    
+/* ── COA ── */
+.coa-opt { margin: 8px 0; font-size: 0.86rem; }
+.coa-opt input { width: auto; margin-inline-end: 6px; }
+.coa-preview { margin-top: 14px; background: #fff; color: #000; border-radius: 8px; padding: 14px; overflow-x: auto; }
+.coa-preview .coa-doc { color: #000; }
+.coa-vals { margin-bottom: 6px; }
+.coa-ex { display: grid; grid-template-columns: 1.4fr .6fr 1.4fr 1fr auto; gap: 6px; margin-bottom: 6px; }
+.coa-ex input { padding: 8px; border: 1.5px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--text); font-size: 0.85rem; min-width: 0; }
+@media (max-width: 700px) { .coa-ex { grid-template-columns: 1fr 1fr; } }
+</style>
     <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
     <link rel="manifest" href="./manifest.json">
     <meta name="theme-color" content="#6393ff">
@@ -733,7 +743,7 @@
                         </div>
                         <div class="form-group">
                             <label>Thickness (µm)</label>
-                            <input id="i-micron" type="number" step="1">
+                            <input id="i-micron" type="number" step="any">
                         </div>
                         <div class="form-group">
                             <label>Web Width (mm)</label>
@@ -967,6 +977,30 @@
                         <button type="button" class="btn btn-primary" onclick="addQir()">+ New QIR</button>
                     </div>
                     <div class="qir-total" id="qir-total"></div>
+
+                    <!-- 8 COA -->
+                    <div class="sec-title">8 · COA / Technical Data Sheet</div>
+                    <div class="qir-note" id="coa-note"></div>
+                    <div class="form-grid">
+                        <div class="form-group"><label>COA No</label><input id="c-no" disabled></div>
+                        <div class="form-group"><label>To (Customer)</label><input id="c-to" data-src="i-customer"></div>
+                        <div class="form-group coa-only"><label>Production Date</label><input id="c-date" type="date" data-src="i-date"></div>
+                        <div class="form-group coa-only"><label>Batch / Lot No.</label><input id="c-batch"></div>
+                        <div class="form-group"><label>Product Name</label><input id="c-product" data-src="i-product"></div>
+                        <div class="form-group coa-only"><label>Quantity Supplied</label><input id="c-qty" data-src="i-qty" placeholder="e.g. 1,873,500 PCS"></div>
+                        <div class="form-group coa-only"><label>Order No.</label><input id="c-order" data-src="i-job"></div>
+                        <div class="form-group"><label>Width (mm)</label><input id="c-w" type="number" step="0.1"></div>
+                        <div class="form-group"><label>Length (mm)</label><input id="c-l" type="number" step="0.1"></div>
+                        <div class="form-group"><label>Thickness (µm)</label><input id="c-micron" type="number" step="any" data-src="i-micron"></div>
+                        <div class="form-group"><label>Film (typical values)</label><select id="c-film"></select></div>
+                        <div class="form-group tds-only" style="display:none;grid-column:1/-1"><label>Material Description (Technical Data Sheet)</label><input id="c-material"></div>
+                    </div>
+                    <div id="coa-vals-wrap"></div>
+                    <div class="coa-opt coa-only"><label><input type="checkbox" id="c-lh" checked> Leave space at the top for the letterhead</label></div>
+                    <div id="coa-preview" class="coa-preview"></div>
+                    <div class="btn-row" style="margin-top:10px">
+                        <button type="button" class="btn btn-primary" onclick="coaPrintCurrent()">🖨 Print COA</button>
+                    </div>
 
 
                 </div>
@@ -1445,6 +1479,7 @@ function resetForm() {
     setPre("pre1", ""); setPre("pre2", "");
     document.getElementById("roll-body").innerHTML = "";
     document.getElementById("qir-list").innerHTML = "";
+    coaReset();
     rollCount = 0;
     addRoll();
     document.getElementById("st-body").innerHTML = "";
@@ -1584,6 +1619,8 @@ async function saveInspection() {
     const qs = getQirs();
     if (qs.some(q => !(parseFloat(q.qty) > 0))) { showToast("QIR: enter the rejected quantity", "warn"); showTab(6, true); return; }
     if (qs.length) checks._qirs = qs;
+    const coa = coaData();
+    if (coa.film && (coa.batch || coa.w || coa.l)) checks._coa = coa;
     const stations = [...document.querySelectorAll("#st-body .st-card")].map(rowVals);
 
     const body = {
@@ -1679,6 +1716,7 @@ function renderInspections(data) {
             <button class="btn btn-ghost" style="font-size:0.75rem;padding:5px 10px"
                 onclick="printInspection(${x.id})">🖨 Print</button>
             ${(x.checks && x.checks._qirs && x.checks._qirs.length) ? `<button class="btn btn-ghost" style="font-size:0.75rem;padding:5px 10px" onclick="printInspection(${x.id}, true)">🚫 QIR</button>` : ""}
+            ${(x.checks && x.checks._coa) ? `<button class="btn btn-ghost" style="font-size:0.75rem;padding:5px 10px" onclick="coaPrintSaved(${x.id})">📄 COA</button>` : ""}
             <button class="btn btn-danger" style="font-size:0.75rem;padding:5px 10px"
                 onclick="deleteInspection(${x.id},'${esc(x.inspection_no)}')">✕</button>
         </td>
@@ -1813,6 +1851,7 @@ function viewInspection(id) {
     document.getElementById("modal-body").innerHTML = reportHTML(x) + `
         <div class="btn-row">
             <button class="btn btn-primary" onclick="printInspection(${x.id})">🖨 Print</button>
+            ${(x.checks && x.checks._coa) ? `<button class="btn btn-ghost" onclick="coaPrintSaved(${x.id})">📄 COA</button>` : ""}
             <button class="btn btn-ghost" onclick="closeModal()">Close</button>
         </div>`;
     document.getElementById("view-modal").classList.add("open");
@@ -1828,6 +1867,356 @@ function handleOverlayClick(e) {
 }
 
 // ── PRINT (clean white report + signatures) ──────────────────
+
+// ── COA — Certification of Analysis ──────────────────────────
+// Typical values live in "profiles": film name + (optional) customer + values.
+// The built-in profiles below are only the starting point. In the COA tab you can
+// change values for one COA, or save them as the new default (shared, in the database).
+const COA_FIELDS = [
+    ["tensileMD", "Tensile MD (N/mm²)"], ["tensileTD", "Tensile TD (N/mm²)"],
+    ["elongMD", "Elongation MD (%)"], ["elongTD", "Elongation TD (%)"],
+    ["modulus", "Secant modulus MD (N/mm²)"], ["cof", "Coefficient of friction"],
+    ["cofWithPrinting", "COF with printing (optional)"], ["opacity", "Opacity"],
+    ["thermalHead", "Thermal (header value)"], ["shrinkMD", "Shrinkage MD (%)"],
+    ["shrinkTD", "Shrinkage TD (%)"], ["dyne", "Surface tension (dyne)"]
+];
+const TDS_FIELDS = [
+    ["thickness", "Thickness (µm)"], ["gsm", "GSM unprinted (gm²)"], ["cof", "Coefficient of friction"], ["esc", "Electro static charge"],
+    ["breakMD", "Breaking strength MD (Mpa)"], ["breakTD", "Breaking strength TD (Mpa)"],
+    ["elongMD", "Elongation MD (%)"], ["elongTD", "Elongation TD (%)"],
+    ["forceMD", "Shrinkage force MD (%)"], ["forceTD", "Shrinkage force TD (%)"],
+    ["cond", "Processing condition of shrinking test"], ["antiblock", "Anti block / additive"]
+];
+const TDS_LOGO = "data:image/jpeg;base64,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";
+const TDS_NOTES = [
+    "Directive 2002/72/EC and amendment", "Directive 2002/72/EC and amendment", "Directive 2004/19/EC and amendment", "Directive 94/62/EG and amendment",
+    "The processed polyethylene complies with food additives regulation 21CFR177.1520 for Olefin polymers par (c) 2.2 and only virgin granules used in making the polyethylene film."
+];
+const TDS_STORAGE = [
+    "Stored in a manner to prevent a direct exposure to sunlight and /or heat.",
+    "The storage area should also be dry and preferably don’t exceed 40 ̊c.",
+    "3P will not give warranty to bad storage conditions which may lead Quality deterioration such us; color change, bad smell, and inadequate product performance.",
+    "It is advisable to process six (6) months after delivery."
+];
+const COA_COMMON = { modulus: "1000", opacity: "65-70", thermalHead: "0.30-0.40", shrinkMD: "3.5", shrinkTD: "2.0", dyne: "37-38" };
+const COA_BUILTIN = [
+    { film: "OPP 35", micron: 35, customer: "", vals: { ...COA_COMMON, tensileMD: "148-156", tensileTD: "290-321", elongMD: "185-216", elongTD: "55-76", cof: "0.17-0.23" } },
+    { film: "OPP 40", micron: 40, customer: "", vals: { ...COA_COMMON, tensileMD: "148-156", tensileTD: "290-321", elongMD: "185-216", elongTD: "55-76", cof: "0.17-0.23" } },
+    { film: "POB 38", micron: 38, customer: "", vals: { ...COA_COMMON, tensileMD: "85-100", tensileTD: "150-160", elongMD: "110-150", elongTD: "40-60", cof: "0.30-0.40" } },
+    { film: "LDPE Shrink", micron: null, customer: "", vals: { _type: "tds", thickness: "", gsm: "", cof: "0.3", esc: "<5 Ki/ 150mm", breakMD: "24", breakTD: "21", elongMD: "345", elongTD: "470", forceMD: "76", forceTD: "30", cond: "on set temperature 160°C / 10sec.", antiblock: "1% from Skin Layer" } },
+    { film: "OPP 40", micron: 40, customer: "aqwam", vals: { ...COA_COMMON, tensileMD: "148-156", tensileTD: "290-321", elongMD: "185-216", elongTD: "55-76", cof: "0.17-0.23", cofWithPrinting: "0.238" } }
+];
+let coaProfiles = [], coaLoaded = false, coaLastKey = "", coaType = "coa";
+
+function coaLocal() { try { return JSON.parse(localStorage.getItem("coa_local") || "[]"); } catch (e) { return []; } }
+
+async function coaEnsureProfiles(force) {
+    if (coaLoaded && !force) return;
+    let db = [];
+    try {
+        const r = await dbGet("coa_specs", "?order=film");
+        if (Array.isArray(r)) db = r.map(x => ({ id: x.id, film: x.film, micron: x.micron, customer: x.customer || "", vals: x.vals || {} }));
+    } catch (e) { }
+    // saved ones replace the built-in ones with the same film + customer
+    const all = [...COA_BUILTIN, ...coaLocal(), ...db], map = new Map();
+    all.forEach(x => map.set(x.film.toLowerCase() + "|" + (x.customer || "").toLowerCase(), x));
+    coaProfiles = [...map.values()];
+    coaLoaded = true;
+}
+
+function coaPick(film, customer) {
+    const c = (customer || "").toLowerCase();
+    const cands = coaProfiles.filter(x => x.film === film);
+    return cands.find(x => x.customer && c.includes(x.customer.toLowerCase())) || cands.find(x => !x.customer) || cands[0] || null;
+}
+
+function tdsRowsFromVals(v, extras, micron) {
+    const R = [];
+    R.push({ name: "Thickness", unit: "µm", v: v.thickness || micron || "" });
+    R.push({ name: "GSM (unprinted)", unit: "gm²", v: v.gsm || "" });
+    R.push({ name: "Coefficient of Friction (F/F surface-Kinetic)", unit: "", v: v.cof || "" });
+    R.push({ name: "Electro Static Charge", unit: "Ions", v: v.esc || "" });
+    R.push({ name: "Breaking Strength", unit: "Mpa", pair: [v.breakMD || "", v.breakTD || ""] });
+    R.push({ name: "Elongation @ Break", unit: "%", pair: [v.elongMD || "", v.elongTD || ""] });
+    R.push({ name: "Shrinkage Force", unit: "%", pair: [v.forceMD || "", v.forceTD || ""] });
+    R.push({ name: "Processing Condition of Shrinking Test", wide: v.cond || "" });
+    R.push({ name: "Anti Block-Static/Additive", unit: "%", v: v.antiblock || "" });
+    (extras || []).filter(x => (x.name || "").trim()).forEach(x => R.push({ name: x.name, unit: x.unit || "", v: x.value || "", method: x.method || "" }));
+    return R;
+}
+
+function coaRowsFromVals(v, extras, micron) {
+    if (v._type === "tds") return tdsRowsFromVals(v, extras, micron);
+    const R = [], has = k => v[k] !== undefined && v[k] !== "";
+    R.push({ sec: "MECHANICAL:" });
+    R.push({ name: "TENSILE STRENGTH", unit: "N/mm²", method: "ASTM D 882", pair: [v.tensileMD || "", v.tensileTD || ""] });
+    R.push({ name: "ELONGATION @ BREAK", unit: "%", method: "ASTM D 882", pair: [v.elongMD || "", v.elongTD || ""] });
+    R.push({ name: "SECANT MODULUS (1%) MD", unit: "N/mm²", method: "ASTM D 882", v: v.modulus || "" });
+    R.push({ sec: "PHYSICAL:" });
+    R.push({ name: has("cofWithPrinting") ? "COEFFICIENT OF FRICTION (F/F) WITHOUT PRINTING" : "COEFFICIENT OF FRICTION (F/F)", method: "ASTM D 1894", v: v.cof || "" });
+    if (has("cofWithPrinting")) R.push({ name: "COEFFICIENT OF FRICTION WITH PRINTING", method: "ASTM D 1894", v: v.cofWithPrinting });
+    R.push({ name: "OPACITY", method: "ASTM D 2457", v: v.opacity || "" });
+    R.push({ sec: "THERMAL", v: v.thermalHead || "" });
+    R.push({ name: "THERMAL SHRINKAGE", unit: "%", method: "ASTM D 1204", method2: "120°C, 5min", pair: [v.shrinkMD || "", v.shrinkTD || ""] });
+    R.push({ sec: "MISCELLANEOUS:" });
+    R.push({ name: "SURFACE TENSION", unit: "DYNE", method: "ASTM D 2578", v: v.dyne || "" });
+    const ex = (extras || []).filter(x => (x.name || "").trim());
+    if (ex.length) {
+        R.push({ sec: "OTHER:" });
+        ex.forEach(x => R.push({ name: x.name.toUpperCase(), unit: x.unit || "", method: x.method || "", v: x.value || "" }));
+    }
+    return R;
+}
+
+function tdsHTML(c) {
+    const rows = c.rows || [];
+    const tb = rows.map(r => {
+        const m = esc(r.method || "3P Method");
+        if (r.wide !== undefined) return `<tr><td>${esc(r.name)}</td><td colspan="2">${esc(r.wide)}</td><td>${m}</td></tr>`;
+        if (r.pair) return `<tr><td class="tds-pair"><div class="tds-pl"><span>MD</span><span>TD</span></div>${esc(r.name)}</td><td>${esc(r.unit)}</td><td class="tds-p"><div>${esc(r.pair[0])}</div><div>${esc(r.pair[1])}</div></td><td class="tds-p"><div>${m}</div><div>${m}</div></td></tr>`;
+        return `<tr><td>${esc(r.name)}</td><td>${esc(r.unit)}</td><td>${esc(r.v)}</td><td>${m}</td></tr>`;
+    }).join("");
+    return `<div class="tds-doc"><div class="tds-box">
+        <table class="tds-head"><tr><td rowspan="2" class="tds-logo"><img src="${TDS_LOGO}" alt="3P"></td><td rowspan="2" class="tds-title">Technical Data<br>Sheet</td><td>Doc. No. FQMP 3-10</td><td>Rev. 00</td></tr>
+            <tr><td>Date: 01. 11. 2016</td><td>Page 1 of 1</td></tr></table>
+        <table class="tds-info"><tr><th>Receipient:</th><td>Quality Assurance Department</td></tr>
+            <tr><th>Customer Name:</th><td><b>${esc(c.to)}</b></td></tr>
+            <tr><th>From:</th><td>Quality Control Department</td></tr>
+            <tr><th>Supplier Name:</th><td>3P-Prime Plastic Products. Jeddah - Kingdom of Saudi Arabia</td></tr>
+            <tr><th>Material Descriptions:</th><td>${esc(c.material)}</td></tr></table>
+        <table class="tds-props"><thead><tr><th>Technical Properties</th><th>Units</th><th>Measured Values</th><th>Method</th></tr></thead><tbody>${tb}</tbody></table>
+        <div class="tds-notes">${TDS_NOTES.map(esc).join("<br>")}<br><b>Storage and Handling:</b><br>${TDS_STORAGE.map(esc).join("<br>")}</div>
+        <div class="tds-foot"><div>QC- Department<br>Authorized Signatory</div><b>ISO 9001:2015</b></div>
+    </div></div>`;
+}
+
+function coaHTML(c) {
+    if (c.type === "tds") return tdsHTML(c);
+    const rows = c.rows || [], f = (coaProfiles.find(x => x.film === c.film) || {});
+    const mic = c.micron || f.micron || (c.film.match(/\d+/) || [""])[0];
+    const dim = (c.w || c.l || mic) ? `W${esc(c.w)}mm X L${esc(c.l)}mm X ${esc(mic)}µ` : "";
+    const hdr = (a, b, d, e) => `<tr><td>${a}</td><td>${b}</td><td>${d}</td><td>${e}</td></tr>`;
+    let tb = "";
+    rows.forEach(r => {
+        if (r.sec) tb += `<tr><td colspan="3" class="coa-sec"><b>${esc(r.sec)}</b></td><td class="coa-c">${esc(r.v || "")}</td></tr>`;
+        else if (r.pair) tb += `<tr><td class="coa-name"><div class="coa-s">MD</div>${esc(r.name)}<div class="coa-s">TD</div></td><td class="coa-c">${esc(r.unit || "")}</td><td class="coa-c">${esc(r.method || "")}${r.method2 ? `<br>${esc(r.method2)}` : ""}</td><td class="coa-c coa-pair"><div>${esc(r.pair[0])}</div><div>${esc(r.pair[1])}</div></td></tr>`;
+        else tb += `<tr><td>${esc(r.name)}</td><td class="coa-c">${esc(r.unit || "")}</td><td class="coa-c">${esc(r.method || "")}</td><td class="coa-c">${esc(r.v || "")}</td></tr>`;
+    });
+    return `<div class="coa-doc">
+        <div class="coa-title">CERTIFICATION OF ANALYSIS</div>
+        <div class="coa-from"><div><span>To:</span> QUALITY ASSURANCE DEPARTMENT<br><span></span>${esc(c.to)}</div>
+            <div style="margin-top:8px"><span>From:</span> QUALITY CONTROL DEPARTMENT<br><span></span>Prime Plastic Products<br><span></span>Jeddah, Kingdom of Saudi Arabia</div></div>
+        <table class="coa-t coa-info"><tbody>
+            ${hdr("Production Date", esc(c.date), "Batch/Lot No.", esc(c.batch))}
+            ${hdr("Product Name", esc(c.product), "Quantity Supplied", esc(c.qty))}
+            ${hdr("Order No.", esc(c.order), "Dimension", dim)}
+        </tbody></table>
+        <table class="coa-t coa-props"><thead><tr><th>PROPERTIES</th><th>UNITS</th><th>TESTING<br>METHODS</th><th>TYPICAL VALUES<br>[${esc(c.film).replace(/(\D+)\s*(\d+)/, "$1 $2")}µ]</th></tr></thead><tbody>${tb}</tbody></table>
+        <div class="coa-sign">QA/QC DEPARTMENT</div>
+    </div>`;
+}
+
+const COA_CSS = `
+.tds-doc{font-family:Cambria,Georgia,"Times New Roman",serif;font-size:11px;color:#000;max-width:720px;margin:0 auto}
+.tds-box{border:1.5px solid #000;padding:22px 22px 18px;min-height:900px}
+.tds-box table{width:100%;border-collapse:collapse}
+.tds-head td{border:1.5px solid #000;text-align:center;font-weight:700;font-size:10px;padding:10px 6px}
+.tds-logo{width:24%;padding:6px!important}.tds-logo img{width:100%;display:block}
+.tds-title{font-size:21px!important;width:36%}
+.tds-info{margin:44px 0 24px}
+.tds-info th,.tds-info td{border:1px solid #000;text-align:left;padding:1px 4px;font-size:10.5px}
+.tds-info th{color:#8b0000;width:24%}.tds-info td{color:#1a1ad0;width:76%}
+.tds-props th{background:#d3e6a8;color:#8b0000;border:1px solid #000;padding:4px;font-size:10.5px}
+.tds-props td{border:1px solid #000;text-align:center;padding:6px 4px;font-size:10.5px;color:#1a1ad0}
+.tds-pair{position:relative;padding-left:34px!important}
+.tds-pl{position:absolute;left:0;top:0;bottom:0;width:30px;display:flex;flex-direction:column;justify-content:space-around;font-size:9px;border-right:1px solid #000}
+.tds-p div{padding:2px 0}.tds-p div+div{border-top:1px solid #000}
+.tds-notes{color:#1a1ad0;font-size:10px;margin-top:22px;line-height:1.5}
+.tds-foot{display:flex;justify-content:space-between;align-items:flex-end;margin-top:60px;color:#1a1ad0;font-size:10px;text-align:center}
+.tds-foot b{color:#000;font-size:12px}
+
+.coa-doc{font-family:Arial,Helvetica,sans-serif;font-size:11px;color:#000;max-width:720px;margin:0 auto}
+.coa-title{text-align:center;font-size:20px;margin:6px 0 18px}
+.coa-from{font-size:11px;margin-bottom:10px;line-height:1.5}
+.coa-from span{display:inline-block;width:38px}
+.coa-t{width:100%;border-collapse:collapse;margin-bottom:14px}
+.coa-t td,.coa-t th{border:1px solid #000;padding:4px 6px;vertical-align:middle;color:#000}
+.coa-info td:nth-child(odd){width:20%}
+.coa-props th{font-weight:400;font-size:12px;padding:8px 6px}
+.coa-c{text-align:center}
+.coa-sec{font-weight:700}
+.coa-s{font-size:10px}
+.coa-pair div{padding:4px 0}.coa-pair div+div{border-top:1px solid #000}
+.coa-sign{margin-top:26px}
+`;
+
+function coaFilmList() { return [...new Set(coaProfiles.map(x => x.film))].sort(); }
+
+function coaFilmKey() {
+    const chosen = val("c-film");
+    if (chosen) return chosen;
+    const m = parseFloat(val("i-micron"));
+    let hit = coaFilmList().filter(f => { const x = coaProfiles.find(q => q.film === f); return x && Number(x.micron) === m; });
+    if (hit.length > 1) {   // several films with this thickness: use the substrate name (BOPP -> OPP, PET, CPP ...)
+        const sub = val("i-substrate").toUpperCase().replace(/^B/, "");
+        const h2 = hit.filter(f => f.toUpperCase().includes(sub));
+        if (h2.length) hit = h2;
+    }
+    if (hit.length === 1) return hit[0];
+    // films without a fixed thickness (e.g. LDPE shrink): pick by the substrate name
+    const sub2 = val("i-substrate").toUpperCase().replace(/^B/, "");
+    const free = coaFilmList().filter(f => { const x = coaProfiles.find(q => q.film === f); return x && (x.micron === null || x.micron === undefined || x.micron === "") && f.toUpperCase().includes(sub2); });
+    return free.length === 1 ? free[0] : "";
+}
+
+function coaValsHTML(v, extras) {
+    const f = (v._type === "tds" ? TDS_FIELDS : COA_FIELDS).map(([k, l]) => `<label class="qf"><span>${l}</span><input data-cv="${k}" value="${esc(v[k] ?? "")}" oninput="coaRender()"></label>`).join("");
+    const ex = (extras || []).map(coaExtraRow).join("");
+    return `<div class="sec-sub">Typical values (change them for this COA, or save as the new default)</div>
+        <div class="qir-grid coa-vals">${f}</div>
+        <div class="sec-sub">Other tests (for other materials) — name · unit · method · value</div>
+        <div id="coa-extra">${ex}</div>
+        <div class="btn-row" style="margin-top:8px">
+            <button type="button" class="btn btn-ghost" onclick="coaAddExtra()">+ Add test</button>
+            <button type="button" class="btn btn-primary" onclick="coaSaveDefault()">💾 Save as default values</button>
+            <button type="button" class="btn btn-ghost" onclick="coaNewFilm()">➕ New film</button>
+            <button type="button" class="btn btn-ghost" onclick="coaReload()">↺ Reload saved values</button>
+        </div>
+        <div class="form-grid" style="margin-top:8px;max-width:420px">
+            <div class="form-group"><label>Save for</label>
+                <select id="c-scope"><option value="all">All customers</option><option value="cust">This customer only</option></select></div>
+        </div>`;
+}
+function coaExtraRow(x = {}) {
+    return `<div class="coa-ex"><input data-ex="name" placeholder="Test" value="${esc(x.name ?? "")}" oninput="coaRender()"><input data-ex="unit" placeholder="Unit" value="${esc(x.unit ?? "")}" oninput="coaRender()"><input data-ex="method" placeholder="Method (e.g. ASTM D 1003)" value="${esc(x.method ?? "")}" oninput="coaRender()"><input data-ex="value" placeholder="Typical value" value="${esc(x.value ?? "")}" oninput="coaRender()"><button type="button" class="btn btn-danger" onclick="this.parentNode.remove();coaRender()">✕</button></div>`;
+}
+function coaAddExtra() { document.getElementById("coa-extra").insertAdjacentHTML("beforeend", coaExtraRow()); }
+function coaReadVals() {
+    const v = coaType === "tds" ? { _type: "tds" } : {}; document.querySelectorAll("#coa-vals-wrap [data-cv]").forEach(i => { if (i.value.trim() !== "") v[i.dataset.cv] = i.value.trim(); });
+    const extras = [...document.querySelectorAll("#coa-extra .coa-ex")].map(r => { const o = {}; r.querySelectorAll("[data-ex]").forEach(i => o[i.dataset.ex] = i.value.trim()); return o; }).filter(x => x.name);
+    return { v, extras };
+}
+
+// (re)load the values grid when the film or the customer changes
+function coaLoadVals(force) {
+    const film = coaFilmKey(), key = film + "|" + val("c-to");
+    if (!force && key === coaLastKey) return;
+    coaLastKey = key;
+    const prof = film ? coaPick(film, val("c-to")) : null;
+    coaType = (prof && prof.vals && prof.vals._type) || "coa";
+    document.querySelectorAll(".coa-only").forEach(e => { e.style.display = coaType === "tds" ? "none" : ""; });
+    document.querySelectorAll(".tds-only").forEach(e => { e.style.display = coaType === "tds" ? "" : "none"; });
+    document.getElementById("coa-vals-wrap").innerHTML = prof ? coaValsHTML(prof.vals || {}, (prof.vals && prof.vals.extras) || []) : "";
+}
+async function coaReload() { await coaEnsureProfiles(true); coaFillFilms(); coaLoadVals(true); coaRender(); }
+
+function coaFillFilms() {
+    const sel = document.getElementById("c-film"), cur = sel.value;
+    sel.innerHTML = `<option value="">— auto from thickness —</option>` + coaFilmList().map(k => `<option>${esc(k)}</option>`).join("");
+    sel.value = coaFilmList().includes(cur) ? cur : "";
+}
+
+async function coaSync() {
+    await coaEnsureProfiles();
+    const sel = document.getElementById("c-film");
+    if (!sel.dataset.ready) {
+        sel.dataset.ready = "1";
+        coaFillFilms();
+        document.querySelectorAll("#c-to,#c-date,#c-batch,#c-product,#c-qty,#c-order,#c-w,#c-l,#c-lh,#c-material,#c-micron").forEach(el => {
+            el.addEventListener("input", () => { if (el.id !== "c-w" && el.id !== "c-l") el.dataset.touched = "1"; if (el.id === "c-to") coaLoadVals(); if (el.id === "c-w" || el.id === "c-l" || el.id === "c-product" || el.id === "c-micron") coaSync(); else coaRender(); });
+        });
+        sel.addEventListener("change", () => { coaLoadVals(); coaRender(); });
+    }
+    document.querySelectorAll("#c-to,#c-date,#c-product,#c-qty,#c-order,#c-micron").forEach(el => {
+        if (el.dataset.touched === "1") return;
+        let v = document.getElementById(el.dataset.src).value;
+        if (el.id === "c-date") v = (v || new Date().toISOString()).slice(0, 10);
+        el.value = v;
+    });
+    const mat = document.getElementById("c-material");
+    if (mat.dataset.touched !== "1") {
+        const f = coaFilmKey(), mic = val("c-micron") || (coaProfiles.find(x => x.film === f) || {}).micron || "";
+        const kind = (f.split(" ")[0] || "").toUpperCase();
+        mat.value = `PRINTED ${kind} SHRINK FILM ${val("i-product")} / ${val("c-w") || "…"}mm x ${val("c-l") || "…"}mm x ${mic}µ.`;
+    }
+    document.getElementById("c-no").value = "COA-" + (val("i-no") || "NEW").replace(/^SI-/, "");
+    coaLoadVals();
+    coaRender();
+}
+
+function coaData() {
+    const film = coaFilmKey(), d = val("c-date"), dd = d ? new Date(d + "T00:00:00") : null;
+    const ds = dd ? `${dd.toLocaleString("en-US", { month: "short" }).toUpperCase()}:${String(dd.getDate()).padStart(2, "0")}:${dd.getFullYear()}` : "";
+    const { v, extras } = coaReadVals();
+    const prof = coaProfiles.find(x => x.film === film);
+    return { no: val("c-no"), to: val("c-to").trim(), date: ds, batch: val("c-batch").trim(), product: val("c-product").trim(), qty: val("c-qty").trim(),
+        order: val("c-order").trim(), w: val("c-w"), l: val("c-l"), film, micron: val("c-micron") || (prof ? prof.micron : "") || "", lh: document.getElementById("c-lh").checked,
+        type: coaType, material: val("c-material").trim(), vals: v, extras, rows: coaRowsFromVals(v, extras, val("c-micron") || (prof ? prof.micron : "") || "") };
+}
+
+function coaRender() {
+    const note = document.getElementById("coa-note"), c = coaData(), res = val("r-result");
+    note.innerHTML = res && res !== "approved"
+        ? "⚠️ This inspection is not <b>approved</b>. A COA should be issued only for approved production."
+        : "Values come from the selected film (and customer). You can change any value below for this COA only, or save it as the new default.";
+    document.getElementById("coa-preview").innerHTML = c.film
+        ? `<style>${COA_CSS}</style>` + coaHTML(c)
+        : `<div style="color:#444">Choose the film above (or enter the thickness in section 2) to see the COA.</div>`;
+}
+
+async function coaSaveDefault() {
+    const c = coaData(); if (!c.film) return;
+    const scope = val("c-scope"), customer = scope === "cust" ? (prompt("Customer name (or part of it) this value applies to:", c.to) || "").trim() : "";
+    if (scope === "cust" && !customer) return;
+    const entry = { film: c.film, micron: c.micron || null, customer, vals: { ...c.vals, extras: c.extras } };
+    if (c.type === "tds") { entry.vals._type = "tds"; entry.micron = null; }
+    const old = coaProfiles.find(x => x.film === entry.film && (x.customer || "").toLowerCase() === customer.toLowerCase());
+    let ok = false;
+    try {
+        const r = old && old.id ? await dbPatch("coa_specs", old.id, entry) : await dbPost("coa_specs", entry);
+        ok = !!(r && r.ok);
+    } catch (e) { }
+    if (!ok) {   // table not created yet -> keep it on this device only
+        const loc = coaLocal().filter(x => !(x.film === entry.film && (x.customer || "").toLowerCase() === customer.toLowerCase()));
+        loc.push(entry); try { localStorage.setItem("coa_local", JSON.stringify(loc)); } catch (e) { }
+        showToast("Saved on this device only (run coa_specs.sql to share it)", "warn");
+    } else showToast("Default values saved");
+    await coaEnsureProfiles(true); coaFillFilms(); document.getElementById("c-film").value = c.film;
+}
+
+function coaNewFilm() {
+    const name = (prompt("Film name (e.g. PET 12, BOPP 30, LDPE Shrink — for a shrink film with variable thickness, don\u0027t put the thickness in the name):") || "").trim(); if (!name) return;
+    const mic = parseFloat((name.match(/\d+(\.\d+)?/) || [])[0]);
+    const tds = confirm("Is this a Technical Data Sheet (shrink film)?\nOK = Technical Data Sheet     Cancel = COA (labels)");
+    if (!coaProfiles.some(x => x.film === name)) coaProfiles.push({ film: name, micron: (Number.isFinite(mic) && !tds) ? mic : null, customer: "", vals: tds ? { _type: "tds", cond: "", antiblock: "" } : { ...COA_COMMON } });
+    coaFillFilms(); document.getElementById("c-film").value = name; coaLoadVals(true); coaRender();
+}
+
+function coaPrintHTML(c) {
+    const w = window.open("", "_blank");
+    if (!w) { showToast("Allow pop-ups to print", "warn"); return; }
+    w.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>${esc(c.no)}</title>
+        <style>@page{size:A4 portrait;margin:${c.type === "tds" ? "10mm" : "14mm"}}body{margin:0;background:#fff}${COA_CSS}.coa-doc{padding-top:${c.lh && c.type !== "tds" ? "42mm" : "0"}}</style></head>
+        <body>${coaHTML(c)}<script>window.onload=()=>setTimeout(()=>window.print(),400)<\/script></body></html>`);
+    w.document.close();
+}
+function coaPrintCurrent() {
+    const c = coaData();
+    if (!c.film) { showToast("Choose the film first", "warn"); return; }
+    coaPrintHTML(c);
+}
+function coaPrintSaved(id) {
+    const x = allInspections.find(a => a.id === id);
+    if (!x || !x.checks || !x.checks._coa) return;
+    coaPrintHTML(x.checks._coa);
+}
+function coaReset() {
+    document.querySelectorAll("#c-to,#c-date,#c-batch,#c-product,#c-qty,#c-order,#c-w,#c-l,#c-material,#c-micron").forEach(el => { delete el.dataset.touched; });
+    const f = document.getElementById("c-film"); if (f) f.value = "";
+    coaLastKey = "";
+    const w = document.getElementById("coa-vals-wrap"); if (w) w.innerHTML = "";
+}
+
 function printInspection(id, qirOnly) {
     const x = allInspections.find(a => a.id === id);
     if (!x) return;
@@ -3356,8 +3745,8 @@ async function deleteFromLib() {
 // ══════════════════════════════════════════════════════════════
 // FORM TABS — one section at a time, so there is almost no scrolling
 // ══════════════════════════════════════════════════════════════
-const TAB_NAMES = [["1", "Job"], ["2", "Setup"], ["3", "Colors"], ["4", "Rolls"], ["5", "Images"], ["6", "Decision"], ["7", "QIR"]];
-const TAB_ICONS = ["📋", "⚙️", "🎨", "🧻", "🖼️", "⚖️", "🚫"];
+const TAB_NAMES = [["1", "Job"], ["2", "Setup"], ["3", "Colors"], ["4", "Rolls"], ["5", "Images"], ["6", "Decision"], ["7", "QIR"], ["8", "COA"]];
+const TAB_ICONS = ["📋", "⚙️", "🎨", "🧻", "🖼️", "⚖️", "🚫", "📄"];
 let curTab = 0, tabPanes = [];
 
 function buildTabs() {
@@ -3406,6 +3795,7 @@ function showTab(i, scroll) {
     const back = document.getElementById("tab-back"), next = document.getElementById("tab-next");
     if (back) back.style.visibility = curTab === 0 ? "hidden" : "visible";
     if (next) next.style.display = curTab === last ? "none" : "";
+    if (curTab === 7 && typeof coaSync === "function") coaSync();
     if (scroll) {
         const bar = document.getElementById("tabbar");
         if (bar) bar.scrollIntoView({ block: "start", behavior: "smooth" });
