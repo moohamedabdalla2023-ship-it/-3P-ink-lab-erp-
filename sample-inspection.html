@@ -585,6 +585,14 @@
 .coa-ex { display: grid; grid-template-columns: 1.4fr .6fr 1.4fr 1fr auto; gap: 6px; margin-bottom: 6px; }
 .coa-ex input { padding: 8px; border: 1.5px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--text); font-size: 0.85rem; min-width: 0; }
 @media (max-width: 700px) { .coa-ex { grid-template-columns: 1fr 1fr; } }
+#draft-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--border,#2a2f3a);background:rgba(127,127,127,.06)}
+.dr-chip{display:flex;flex-direction:column;padding:6px 28px 6px 12px;border:1px solid var(--border,#444);border-radius:8px;cursor:pointer;position:relative;min-width:110px;line-height:1.25}
+.dr-chip small{opacity:.7;font-size:11px}
+.dr-chip.on{border-color:var(--accent,#2f9bff);background:rgba(47,155,255,.15)}
+.dr-x{position:absolute;top:4px;right:8px;opacity:.6;font-size:12px}
+.dr-x:hover{opacity:1;color:#e55}
+.dr-note{font-size:11px;opacity:.6;flex-basis:100%}
+@media print{#draft-bar{display:none}}
 </style>
     <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
     <link rel="manifest" href="./manifest.json">
@@ -633,6 +641,7 @@
             </div>
 
             <div id="inspection-form" style="display:none">
+                <div id="draft-bar"></div>
                 <div class="panel-body">
 
                     <!-- 1 JOB INFO -->
@@ -1362,9 +1371,137 @@ function toggleForm() {
     const open = form.style.display === "none";
     form.style.display = open ? "block" : "none";
     btn.textContent    = open ? "✕ CLOSE" : "+ ADD INSPECTION";
-    if (open && !val("i-no")) resetForm();
+    if (open) {
+        if (!drafts.length) { resetForm(); newDraftEntry(); }
+        else if (!formLive) restoreDraft(activeDraft);
+        formLive = true; renderDraftBar();
+    }
 }
 window.toggleForm = toggleForm;
+
+// ── MULTIPLE OPEN INSPECTIONS (drafts) ───────────────────────
+const DRAFT_KEY = "si_drafts_v1";
+let drafts = [], activeDraft = null, formLive = false, draftTimer = null;
+
+function snapForm() {
+    const ids = {}, touched = [];
+    document.querySelectorAll("#inspection-form [id]").forEach(el => {
+        if (!/^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName) || el.type === "file" || el.type === "button") return;
+        ids[el.id] = el.type === "checkbox" ? el.checked : el.value;
+        if (el.dataset.touched) touched.push(el.id);
+    });
+    const sts = [...document.querySelectorAll("#st-body .st-card")].map(c => { const o = {}; c.querySelectorAll("[data-f]").forEach(i => o[i.dataset.f] = i.value); return o; });
+    const cv = {}; document.querySelectorAll("#coa-vals-wrap [data-cv]").forEach(i => cv[i.dataset.cv] = i.value);
+    return { ids, touched, rolls: getRolls(), sts, qirs: getQirs(), manual: manualResult, tab: curTab, coaType, cv, coaKey: coaLastKey };
+}
+function snapMem() {
+    const g = id => document.getElementById(id);
+    return { ref: imgData.ref, smp: imgData.smp, res: imgResult, loaded: loadedRef,
+        pr: g("prev-ref") ? [g("prev-ref").src, g("prev-ref").style.display] : null,
+        ps: g("prev-smp") ? [g("prev-smp").src, g("prev-smp").style.display] : null,
+        html: g("img-results") ? g("img-results").innerHTML : "" };
+}
+function saveCurrentDraft() {
+    const d = drafts.find(x => x.id === activeDraft); if (!d || !formLive) return;
+    d.snap = snapForm(); d.mem = snapMem();
+}
+function persistDrafts() {
+    try { localStorage.setItem(DRAFT_KEY, JSON.stringify({ active: activeDraft, list: drafts.map(d => ({ id: d.id, snap: d.snap })) })); } catch (e) { }
+}
+function restoreDraft(id) {
+    const d = drafts.find(x => x.id === id); if (!d) return;
+    activeDraft = id;
+    resetForm();
+    const s = d.snap;
+    if (s) {
+        Object.entries(s.ids).forEach(([k, v]) => { const el = document.getElementById(k); if (!el) return; if (el.type === "checkbox") el.checked = !!v; else el.value = v; });
+        (s.touched || []).forEach(k => { const el = document.getElementById(k); if (el) el.dataset.touched = "1"; });
+        setPre("pre1", s.ids.pre1 || ""); setPre("pre2", s.ids.pre2 || "");
+        document.getElementById("roll-body").innerHTML = ""; rollCount = 0;
+        (s.rolls.length ? s.rolls : [{}]).forEach(r => addRoll(r));
+        document.getElementById("st-body").innerHTML = ""; stCount = 0;
+        (s.sts.length ? s.sts : [{}]).forEach(x => addStation(x));
+        document.getElementById("qir-list").innerHTML = "";
+        (s.qirs || []).forEach(q => addQir(q));
+        qirRefresh(); rollEval(); calcAllDE();
+        manualResult = !!s.manual; evalAuto();
+        if (s.manual) document.getElementById("r-result").value = s.ids["r-result"];
+        coaType = s.coaType || "coa";
+        if (Object.keys(s.cv || {}).length) {
+            coaSync(); coaLastKey = s.coaKey || coaLastKey;
+            document.querySelectorAll("#coa-vals-wrap [data-cv]").forEach(i => { if (s.cv[i.dataset.cv] !== undefined) i.value = s.cv[i.dataset.cv]; });
+            coaRender();
+        }
+    }
+    const m = d.mem;
+    if (m) {
+        imgData.ref = m.ref; imgData.smp = m.smp; imgResult = m.res; loadedRef = m.loaded;
+        const g = x => document.getElementById(x);
+        if (m.pr && g("prev-ref")) { g("prev-ref").src = m.pr[0]; g("prev-ref").style.display = m.pr[1]; }
+        if (m.ps && g("prev-smp")) { g("prev-smp").src = m.ps[0]; g("prev-smp").style.display = m.ps[1]; }
+        if (g("img-results")) g("img-results").innerHTML = m.html;
+    }
+    showTab(s ? (s.tab || 0) : 0);
+    renderDraftBar();
+}
+function newDraftEntry() {
+    const used = drafts.map(d => d.snap && d.snap.ids && d.snap.ids["i-no"]);
+    let no = val("i-no"), n = 0; while (used.includes(no)) { n++; no = val("i-no") + String.fromCharCode(64 + n); }
+    document.getElementById("i-no").value = no;
+    const d = { id: "d" + Date.now() + Math.floor(Math.random() * 1000) };
+    drafts.push(d); activeDraft = d.id; formLive = true;
+    d.snap = snapForm(); d.mem = snapMem(); persistDrafts(); renderDraftBar();
+}
+function addDraft() {
+    saveCurrentDraft(); resetForm(); newDraftEntry(); showTab(0);
+    showToast("New inspection opened — the other one is kept", "success");
+}
+function switchDraft(id) {
+    if (id === activeDraft) return;
+    saveCurrentDraft(); restoreDraft(id); persistDrafts();
+}
+function closeDraft(id, ev) {
+    if (ev) ev.stopPropagation();
+    if (!confirm("Discard this open inspection? Unsaved data will be lost.")) return;
+    saveCurrentDraft();
+    const i = drafts.findIndex(x => x.id === id); if (i < 0) return;
+    drafts.splice(i, 1);
+    if (!drafts.length) { resetForm(); newDraftEntry(); persistDrafts(); return; }
+    if (id === activeDraft) restoreDraft(drafts[Math.min(i, drafts.length - 1)].id);
+    persistDrafts(); renderDraftBar();
+}
+function draftDone() {          // after a successful save
+    const i = drafts.findIndex(x => x.id === activeDraft);
+    if (i >= 0) drafts.splice(i, 1);
+    if (drafts.length) { restoreDraft(drafts[Math.min(i, drafts.length - 1)].id); persistDrafts(); }
+    else { persistDrafts(); resetForm(); formLive = false; toggleForm(); }
+}
+function draftLabel(d) {
+    const g = k => ((d.id === activeDraft ? (document.getElementById(k) || {}).value : (d.snap && d.snap.ids[k])) || "").trim();
+    return g("i-machine") || g("i-job") || g("i-no") || "New";
+}
+function renderDraftBar() {
+    const b = document.getElementById("draft-bar"); if (!b) return;
+    b.innerHTML = drafts.map(d => `<div class="dr-chip ${d.id === activeDraft ? "on" : ""}" onclick="switchDraft('${d.id}')">
+        <b>${esc(draftLabel(d))}</b><small>${esc((d.id === activeDraft ? val("i-job") : (d.snap && d.snap.ids["i-job"])) || "")}</small>
+        <span class="dr-x" onclick="closeDraft('${d.id}',event)">✕</span></div>`).join("") +
+        `<button type="button" class="btn btn-primary dr-add" onclick="addDraft()">+ New inspection</button>
+        <span class="dr-note">Each machine has its own tab. Open inspections are kept if you refresh (photos stay until refresh).</span>`;
+    const tb = document.getElementById("toggle-btn");
+    if (tb && document.getElementById("inspection-form").style.display !== "none") tb.textContent = "✕ CLOSE";
+}
+document.addEventListener("input", e => { if (e.target.closest && e.target.closest("#inspection-form")) draftChanged(); });
+document.addEventListener("change", e => { if (e.target.closest && e.target.closest("#inspection-form")) draftChanged(); });
+function draftChanged() {
+    clearTimeout(draftTimer);
+    draftTimer = setTimeout(() => { saveCurrentDraft(); persistDrafts(); renderDraftBar(); }, 500);
+}
+(function draftsBoot() {
+    try {
+        const o = JSON.parse(localStorage.getItem(DRAFT_KEY) || "null");
+        if (o && o.list && o.list.length) { drafts = o.list; activeDraft = o.active && o.list.some(x => x.id === o.active) ? o.active : o.list[0].id; }
+    } catch (e) { }
+})();
 
 // ── PRE-OPERATIONAL CHECKLIST (YES / NO) ─────────────────────
 function setPre(id, v) {
@@ -1656,7 +1793,7 @@ async function saveInspection() {
     const result = await dbPost("sample_inspections", body);
     if (result.ok) {
         showToast("✓ Inspection saved", "success");
-        resetForm(); toggleForm(); loadInspections();
+        draftDone(); loadInspections();
     } else {
         showToast("Error: " + (result.data?.message || "Unknown"), "error");
     }
@@ -3826,6 +3963,7 @@ try {
 } catch (e) {}
 buildTabs();
 loadInspections();
+if (drafts.length) { toggleForm(); showToast(drafts.length + " open inspection(s) restored", "success"); }
 loadRefLib();
 
     </script>
