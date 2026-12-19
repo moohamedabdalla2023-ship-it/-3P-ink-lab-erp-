@@ -2290,7 +2290,7 @@ function coaHTML(c) {
         else tb += `<tr><td>${esc(r.name)}</td><td class="coa-c">${esc(r.unit || "")}</td><td class="coa-c">${esc(r.method || "")}</td><td class="coa-c">${esc(r.v || "")}</td></tr>`;
     });
     return `<div class="coa-doc">
-        <div class="coa-title">CERTIFICATION OF ANALYSIS</div>
+        <div class="coa-top"><img class="coa-logo" src="${TDS_LOGO}" alt="3P"><div class="coa-title">CERTIFICATION OF ANALYSIS</div><div class="coa-logo"></div></div>
         <div class="coa-from"><div><span>To:</span> QUALITY ASSURANCE DEPARTMENT<br><span></span>${esc(c.to)}</div>
             <div style="margin-top:8px"><span>From:</span> QUALITY CONTROL DEPARTMENT<br><span></span>Prime Plastic Products<br><span></span>Jeddah, Kingdom of Saudi Arabia</div></div>
         <table class="coa-t coa-info"><tbody>
@@ -2323,7 +2323,7 @@ const COA_CSS = `
 .tds-foot b{color:#000;font-size:12px}
 
 .coa-doc{font-family:Arial,Helvetica,sans-serif;font-size:11px;color:#000;max-width:720px;margin:0 auto}
-.coa-title{text-align:center;font-size:20px;margin:6px 0 18px}
+.coa-top{display:flex;align-items:center;justify-content:space-between;margin:0 0 16px}.coa-logo{width:120px;flex:none}img.coa-logo{display:block}.coa-title{text-align:center;font-size:20px;margin:0;flex:1}
 .coa-from{font-size:11px;margin-bottom:10px;line-height:1.5}
 .coa-from span{display:inline-block;width:38px}
 .coa-t{width:100%;border-collapse:collapse;margin-bottom:14px}
