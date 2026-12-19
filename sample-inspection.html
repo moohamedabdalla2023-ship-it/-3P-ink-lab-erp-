@@ -865,10 +865,13 @@
                                 <div class="form-group">
                                     <label>Reference Image (approved)</label>
                                     <input id="img-ref" type="file" accept="image/*" onchange="loadImg('ref',this)">
+                                    <button type="button" class="btn btn-ghost cam-btn" onclick="openCam('ref')">📷 Take photo</button>
                                 </div>
                                 <div class="form-group" style="margin-top:8px">
                                     <label>Production Sample Image</label>
                                     <input id="img-smp" type="file" accept="image/*" onchange="loadImg('smp',this)">
+                                    <button type="button" class="btn btn-ghost cam-btn" onclick="openCam('smp')">📷 Take photo</button>
+                                    <input id="img-cam-fallback" type="file" accept="image/*" capture="environment" style="display:none">
                                 </div>
                             </div>
 
@@ -2660,19 +2663,67 @@ function toJpeg(el, maxDim, q) {
     return c.toDataURL("image/jpeg", q);
 }
 
+function setImgEl(kind, im) {
+    if (kind === "ref") loadedRef = null;
+    imgData[kind] = { el: im, url: toJpeg(im, 1000, 0.7) };
+    const p = document.getElementById("prev-" + kind);
+    p.src = imgData[kind].url;
+    p.style.display = "block";
+    draftChanged();
+}
+
+// ── LIVE CAMERA (take the photo directly) ──
+let camStream = null, camKind = null, camFacing = "environment";
+async function openCam(kind, facing) {
+    camKind = kind; camFacing = facing || camFacing;
+    const fb = () => {   // no live camera available -> phone camera app / file picker
+        const f = document.getElementById("img-cam-fallback");
+        f.onchange = () => { loadImg(kind, f); f.value = ""; };
+        f.click();
+    };
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return fb();
+    closeCam(true);
+    try {
+        camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: camFacing }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
+    } catch (e) { showToast("Camera not available — choose a photo instead", "warn"); return fb(); }
+    let m = document.getElementById("cam-modal");
+    if (!m) {
+        m = document.createElement("div"); m.id = "cam-modal";
+        m.style.cssText = "position:fixed;inset:0;z-index:99998;background:rgba(0,0,0,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:12px";
+        m.innerHTML = `<div id="cam-title" style="color:#fff;font-weight:700"></div>
+            <video id="cam-video" autoplay playsinline muted style="max-width:100%;max-height:70vh;border-radius:8px;background:#000"></video>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center">
+                <button type="button" class="btn btn-primary" style="font-size:1rem;padding:10px 22px" onclick="camShot()">📸 Capture</button>
+                <button type="button" class="btn btn-ghost" onclick="openCam(camKind, camFacing === 'environment' ? 'user' : 'environment')">🔄 Switch camera</button>
+                <button type="button" class="btn btn-ghost" onclick="closeCam()">✕ Cancel</button>
+            </div>`;
+        document.body.appendChild(m);
+    }
+    document.getElementById("cam-title").textContent = kind === "ref" ? "Reference image (approved)" : "Production sample image";
+    const v = document.getElementById("cam-video"); v.srcObject = camStream; m.style.display = "flex";
+}
+function camShot() {
+    const v = document.getElementById("cam-video");
+    if (!v.videoWidth) { showToast("Camera is still starting…", "warn"); return; }
+    const c = document.createElement("canvas"); c.width = v.videoWidth; c.height = v.videoHeight;
+    c.getContext("2d").drawImage(v, 0, 0);
+    const im = new Image(), kind = camKind;
+    im.onload = () => { setImgEl(kind, im); showToast("Photo captured", "success"); };
+    im.src = c.toDataURL("image/jpeg", 0.92);
+    closeCam();
+}
+function closeCam(keepModal) {
+    if (camStream) { camStream.getTracks().forEach(t => t.stop()); camStream = null; }
+    const m = document.getElementById("cam-modal"); if (m && !keepModal) m.style.display = "none";
+}
+window.openCam = openCam; window.camShot = camShot; window.closeCam = closeCam;
+
 function loadImg(kind, input) {
     const file = input.files[0];
     if (!file) return;
     const url = URL.createObjectURL(file);
     const im = new Image();
-    im.onload = () => {
-        if (kind === "ref") loadedRef = null;
-        imgData[kind] = { el: im, url: toJpeg(im, 1000, 0.7) };
-        const p = document.getElementById("prev-" + kind);
-        p.src = imgData[kind].url;
-        p.style.display = "block";
-        URL.revokeObjectURL(url);
-    };
+    im.onload = () => { setImgEl(kind, im); URL.revokeObjectURL(url); };
     im.onerror = () => showToast("Could not read image", "error");
     im.src = url;
 }
