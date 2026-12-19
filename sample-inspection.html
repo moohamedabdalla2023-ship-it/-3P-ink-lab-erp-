@@ -841,6 +841,10 @@
                         <button type="button" class="btn btn-ghost" onclick="setAllRoll('ok')">✓ All OK (last roll)</button>
                     </div>
                     <div class="roll-total" id="roll-total"></div>
+                    <div class="form-group" style="margin-top:12px">
+                        <label>Roll Notes (for this inspection)</label>
+                        <textarea id="i-rollnotes" rows="3" placeholder="Notes about the rolls / run — e.g. roll 3 had edge wrinkles, web break at 10:40, changed ink…"></textarea>
+                    </div>
                     <div class="hint">OK / NOK per roll. Repeat length and width are checked automatically against Standard ± Tolerance. Add one row for every roll or sample you check, in time order.</div>
                     <div id="auto-warn"></div>
 
@@ -1659,7 +1663,7 @@ function rollSticker(btn) {
             L("OPERATOR", val("i-operator").trim()) + L("INKMAN", val("i-inkman").trim()) + L("SHIFT", val("i-shift")) + L("SAMPLE STAGE", val("i-stage")) +
             L("QC INSPECTOR", val("i-inspector").trim()) + L("REF SAMPLE AVAILABLE", yn(val("pre1"))) + L("REF MATCHES ARTWORK", yn(val("pre2"))) +
             "-- ROLL " + n + " --\n" + L("TIME", r.time) + L("WEIGHT KG", r.wt) + L("MOTHER ROLL", r.mother) + L("REPEAT", r.rep) + L("WIDTH", r.wid) + L("STATIC", r.stat) +
-            ROLL_QUAL.map(([k, l]) => r[k] ? `${l}: ${qv(r[k])}\n` : "").join("");
+            ROLL_QUAL.map(([k, l]) => r[k] ? `${l}: ${qv(r[k])}\n` : "").join("") + L("NOTES", val("i-rollnotes").trim().replace(/\s+/g, " "));
         let qrSvg = ""; try { qrSvg = QR.svg(txt.trim(), "M"); } catch (e) { qrSvg = ""; }
         return `<div class="sk">
             <div class="sk-h">3P LAB · ROLL LABEL</div>
@@ -1890,7 +1894,7 @@ async function saveInspection() {
         _form: {
             code: val("i-code").trim(), qty: val("i-qty").trim(), inkman: val("i-inkman").trim(), artwork: val("i-artwork").trim(),
             supervisor: val("i-supervisor").trim(), pre1: val("pre1"), pre2: val("pre2"),
-            total_wt: rollTotals().tot, rolls_n: rolls.length, downtime: num("i-downtime"), setup_waste: num("i-setupwaste"), rep_std: num("m-repeat-std"), rep_tol: num("m-repeat-tol"), wid_std: num("w-std"), wid_tol: num("w-tol")
+            total_wt: rollTotals().tot, rolls_n: rolls.length, downtime: num("i-downtime"), setup_waste: num("i-setupwaste"), roll_notes: val("i-rollnotes").trim(), rep_std: num("m-repeat-std"), rep_tol: num("m-repeat-tol"), wid_std: num("w-std"), wid_tol: num("w-tol")
         },
         _rolls: rolls
     };
@@ -2053,6 +2057,7 @@ function formReportHTML(x) {
         ${spec}
         <div class="frm-scroll"><table class="frm-roll"><thead><tr><th>TIME</th><th>Mother Roll Ref.</th><th>Repeat Length</th><th>Width</th><th>Color Matching</th><th>Text Matching</th><th>Print Quality</th><th>Registration</th><th>Barcode</th><th>Tape Test</th><th>Photo Cell</th><th>Static Value</th><th>Roll Wt.</th></tr></thead>
         <tbody>${rows.join("")}<tr class="frm-total"><td colspan="12" style="text-align:right"><b>TOTAL (${rolls.length} roll${rolls.length === 1 ? "" : "s"})</b></td><td><b>${+rolls.map(r => parseFloat(r.wt)).filter(Number.isFinite).reduce((a, b) => a + b, 0).toFixed(2)}</b></td></tr></tbody></table></div>
+        ${f.roll_notes ? `<div class="frm-remark"><b>Roll notes:</b> ${esc(f.roll_notes)}</div>` : ""}
         <div class="frm-remark"><b>Remark during inspection:</b> ${esc(x.notes)}</div>
         <table class="frm-sign"><tr><td>Quality Control Inspector:<br>Name &amp; Signature: <b>${esc(x.inspector)}</b></td><td>Reviewed by: Printing Supervisor:<br>Name &amp; Signature: <b>${esc(f.supervisor)}</b></td></tr></table>
         <div class="res-box ${cls}" style="margin-top:14px">${esc(x.result).toUpperCase()}</div>
@@ -2115,6 +2120,7 @@ function legacyReportHTML(x) {
         ${grid([["Register Error mm", x.register_error], ["Repeat Length mm (measured)", x.repeat_length], ["Repeat Standard ± Tol", (x.checks && x.checks._repeat_std != null) ? `${x.checks._repeat_std} ± ${x.checks._repeat_tol ?? 0} ${(() => { const d = x.repeat_length - x.checks._repeat_std; return x.repeat_length == null ? "" : Math.abs(d) <= (x.checks._repeat_tol ?? 0) + 1e-9 ? "✓" : "✕"; })()}` : "—"],
             ["Residual Solvent mg/m²", x.residual_solvent], ["Barcode Grade", x.barcode_grade],
             ["Adhesion %", x.adhesion_pct], ["Rub Cycles", x.rub_cycles]])}
+        ${(x.checks && x.checks._form && x.checks._form.roll_notes) ? `<div style="padding:12px;background:var(--bg2);border-radius:8px;border:1px solid var(--border);margin-bottom:14px;color:var(--text-2)"><b>Roll notes:</b> ${esc(x.checks._form.roll_notes)}</div>` : ""}
         ${x.notes ? `<div style="padding:12px;background:var(--bg2);border-radius:8px;border:1px solid var(--border);
             margin-bottom:14px;color:var(--text-2)">${esc(x.notes)}</div>` : ""}
         ${imageSectionHTML(x)}
