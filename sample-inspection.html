@@ -1651,11 +1651,15 @@ function rollSticker(btn) {
         const f = (a, b, big) => `<div class="sk-r${big ? " big" : ""}"><span>${a}</span><b>${esc(b || "")}</b></div>`;
         const qv = v => v === "ok" ? "OK" : v === "nok" ? "NOK" : "-";
         const L = (k, v) => v ? `${k}: ${v}\n` : "";
-        const txt = "3P LAB - ROLL " + n + "\n" + L("PRODUCT", val("i-product").trim()) + L("CUSTOMER", val("i-customer").trim()) + L("JOB ORDER", val("i-job").trim()) +
-            L("PRODUCT CODE", val("i-code").trim()) + L("ORDER QTY", val("i-qty").trim()) + L("MACHINE", val("i-machine").trim()) +
-            L("OPERATOR", val("i-operator").trim()) + L("SHIFT", val("i-shift")) + L("DATE", d + (r.time ? " " + r.time : "")) +
-            L("ROLL WT (kg)", r.wt) + L("MOTHER ROLL", r.mother) + L("REPEAT", r.rep) + L("WIDTH", r.wid) + L("STATIC", r.stat) +
-            L("INSPECTION", val("i-no")) + ROLL_QUAL.map(([k, l]) => r[k] ? `${l}: ${qv(r[k])}\n` : "").join("");
+        const yn = v => v === "yes" ? "YES" : v === "no" ? "NO" : "";
+        const txt = "3P LAB - ROLL " + n + "\n" +
+            "-- JOB --\n" + L("INSPECTION NO", val("i-no")) + L("DATE/TIME", val("i-date").replace("T", " ")) + L("CUSTOMER", val("i-customer").trim()) +
+            L("JOB ORDER NO", val("i-job").trim()) + L("PRODUCT NAME", val("i-product").trim()) + L("PRODUCT CODE", val("i-code").trim()) +
+            L("QUANTITY", val("i-qty").trim()) + L("ARTWORK NO", val("i-artwork").trim()) + L("MACHINE", val("i-machine").trim()) +
+            L("OPERATOR", val("i-operator").trim()) + L("INKMAN", val("i-inkman").trim()) + L("SHIFT", val("i-shift")) + L("SAMPLE STAGE", val("i-stage")) +
+            L("QC INSPECTOR", val("i-inspector").trim()) + L("REF SAMPLE AVAILABLE", yn(val("pre1"))) + L("REF MATCHES ARTWORK", yn(val("pre2"))) +
+            "-- ROLL " + n + " --\n" + L("TIME", r.time) + L("WEIGHT KG", r.wt) + L("MOTHER ROLL", r.mother) + L("REPEAT", r.rep) + L("WIDTH", r.wid) + L("STATIC", r.stat) +
+            ROLL_QUAL.map(([k, l]) => r[k] ? `${l}: ${qv(r[k])}\n` : "").join("");
         let qrSvg = ""; try { qrSvg = QR.svg(txt.trim(), "M"); } catch (e) { qrSvg = ""; }
         return `<div class="sk">
             <div class="sk-h">3P LAB · ROLL LABEL</div>
@@ -1680,7 +1684,7 @@ function rollSticker(btn) {
         .sk-h{font-size:8pt;font-weight:700;letter-spacing:1px;border-bottom:.5mm solid #000;padding-bottom:1mm}
         .sk-r{display:flex;flex-direction:column;border-bottom:.2mm solid #999;padding:0;flex:1;min-width:0;justify-content:center;line-height:1.1}
         .sk-r span{font-size:6pt;color:#444;text-transform:uppercase}.sk-r b{font-size:9pt;word-break:break-word}
-        .sk-r.big b{font-size:12pt}.sk-2{display:flex;gap:3mm}.sk-body{display:flex;gap:2mm;flex:1;min-height:0}.sk-l{display:flex;flex-direction:column;flex:1;min-width:0}.sk-q{width:27mm;display:flex;flex-direction:column;align-items:center;justify-content:center}.sk-qr{width:27mm;height:27mm}.sk-q small{font-size:5pt;text-align:center;margin-top:.5mm}.sk-bc{margin-top:.5mm}.sk-bc svg{height:6mm!important}.sk-bc small{display:block;text-align:center;font-size:5pt}
+        .sk-r.big b{font-size:12pt}.sk-2{display:flex;gap:3mm}.sk-body{display:flex;gap:2mm;flex:1;min-height:0}.sk-l{display:flex;flex-direction:column;flex:1;min-width:0}.sk-q{width:31mm;display:flex;flex-direction:column;align-items:center;justify-content:center}.sk-qr{width:31mm;height:31mm}.sk-q small{font-size:5pt;text-align:center;margin-top:.5mm}.sk-bc{margin-top:.5mm}.sk-bc svg{height:6mm!important}.sk-bc small{display:block;text-align:center;font-size:5pt}
         </style></head><body>${pages}<script>window.onload=()=>setTimeout(()=>window.print(),300)<\/script></body></html>`);
     w.document.close();
 }
