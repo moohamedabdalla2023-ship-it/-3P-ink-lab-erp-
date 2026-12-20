@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Sample Inspection — INK LAB ERP</title>
+    <title>Sample Inspection — LAB ERP</title>
     <link rel="stylesheet" href="./style.css">
     <style id="si-css">
 /* INK LAB ERP — sample-inspection.css (extends ../style.css) */
@@ -2525,7 +2525,7 @@ function printInspection(id, qirOnly) {
             .head{display:flex;justify-content:space-between;border-bottom:2px solid #000;padding-bottom:8px;margin-bottom:14px}
         </style></head><body>
         <div class="head">
-            <div><h2 style="margin:0"><span style="color:#dc2626!important">3</span><span style="color:#16a34a!important">P</span> INK LAB</h2>
+            <div><h2 style="margin:0"><span style="color:#dc2626!important">3</span><span style="color:#16a34a!important">P</span> LAB</h2>
                 <div style="font-size:.8rem">Flexo Print — Sample Inspection Report</div></div>
             <div style="text-align:right;font-size:.85rem"><strong>${esc(x.inspection_no)}</strong><br>${new Date(x.inspected_at).toLocaleString()}</div>
         </div>
@@ -2622,7 +2622,7 @@ function qirReportPrint() {
             #rep h2{margin:0 0 4px;font-size:15px}
             #rep .kpis{gap:5px!important}
         </style></head><body><div id="rep">
-        <h2><span style="color:#dc2626!important">3</span><span style="color:#16a34a!important">P</span> INK LAB — Quality Inspection Rejection</h2>
+        <h2><span style="color:#dc2626!important">3</span><span style="color:#16a34a!important">P</span> LAB — Quality Inspection Rejection</h2>
         ${qirReportHTML2()}</div>
         <script>window.onload=()=>setTimeout(()=>{
             const el=document.getElementById("rep"), H=(194/25.4)*96-6, W=(281/25.4)*96;
