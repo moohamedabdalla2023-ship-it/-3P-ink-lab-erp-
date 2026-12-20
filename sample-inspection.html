@@ -681,7 +681,7 @@
                         </div>
                         <div class="form-group">
                             <label>Machine Name</label>
-                            <input id="i-machine" placeholder="e.g. Flexo 8C">
+                            <select id="i-machine"><option value="">— Select machine —</option><option value="EXPERT">EXPERT</option><option value="BOBST26">BOBST26</option><option value="F&amp;K">F&amp;K</option><option value="COMEXI">COMEXI</option></select>
                         </div>
                         <div class="form-group">
                             <label>Operator Name</label>
@@ -1758,6 +1758,7 @@ function rollEval() {
 
 function resetForm() {
     document.querySelectorAll("#inspection-form input:not(#i-tol)").forEach(i => i.value = "");
+    document.getElementById("i-machine").value = "";
     document.getElementById("i-tol").value = "3";
     document.getElementById("m-repeat-tol").value = "0.2";
     document.getElementById("w-tol").value = "1";
